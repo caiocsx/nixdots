@@ -7,6 +7,7 @@
     ../../modules/nixos/core
     ../../modules/nixos/desktop
     ../../modules/nixos/services
+    ../../modules/nixos/services/ollama.nix
     ../../modules/nixos/gaming
 
     ../../modules/nixos/programs/thunar.nix
