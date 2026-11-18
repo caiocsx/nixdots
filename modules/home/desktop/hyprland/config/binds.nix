@@ -210,7 +210,7 @@ in
         dsp.exec "screenshot --output"
       ))
       (bind "SUPER + SHIFT + F12" "Screenshots: Save region after 5 seconds" (
-        dsp.exec "screenshot --region --delay 5"
+        dsp.exec "screenshot --output --delay 5"
       ))
 
       # --- Visuals ---
