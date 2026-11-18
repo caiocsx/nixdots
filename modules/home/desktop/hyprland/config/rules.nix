@@ -10,13 +10,6 @@
         workspace = "1 silent";
       }
       {
-        name = "editors-workspace";
-        match = {
-          class = "^(codium|code|dev[.]zed[.]Zed)$";
-        };
-        workspace = "2 silent";
-      }
-      {
         name = "suppress-maximize";
         match = {
           class = ".*";
