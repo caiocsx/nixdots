@@ -1,4 +1,4 @@
-{ pkgs, theme, ... }:
+{ lib, osConfig, pkgs, theme, ... }:
 {
   programs.waybar = {
     enable = true;
@@ -112,9 +112,9 @@
         modules = [
           "pulseaudio#microphone"
           "group/audio"
-          "group/brightness"
-          "group/group-system"
-        ];
+        ]
+        ++ lib.optional (osConfig.networking.hostName == "hyperion") "group/brightness"
+        ++ [ "group/group-system" ];
       };
       "pulseaudio#microphone" = {
         format = "{format_source}";
