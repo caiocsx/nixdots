@@ -1,4 +1,10 @@
-{ lib, osConfig, pkgs, theme, ... }:
+{
+  lib,
+  osConfig,
+  pkgs,
+  theme,
+  ...
+}:
 {
   programs.waybar = {
     enable = true;
