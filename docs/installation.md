@@ -10,7 +10,7 @@ The commands use concrete examples throughout:
 | --- | --- |
 | `/dev/nvme0n1` | Your target disk |
 | `/dev/nvme0n1p1` | Your EFI partition |
-| `/dev/nvme0n1p2` | Your ext4 partition |
+| `/dev/nvme0n1p2` | Your Btrfs partition |
 | `/dev/nvme0n1p3` | Your swap partition |
 | `atlas` | Your selected flake host, such as `hyperion` |
 | `caiocsx` | Your username, also updated in the Nix configuration |
@@ -23,7 +23,7 @@ The supplied hosts target `x86_64-linux` and UEFI with GRUB. This guide follows 
 
 ## Storage layout
 
-The example uses one ext4 filesystem for `/`, a FAT32 EFI partition mounted at `/boot`, and a Linux swap partition.
+The example uses one Btrfs filesystem with `root`, `home`, and `nix` subvolumes, a FAT32 EFI partition mounted at `/boot`, and a Linux swap partition. Snapper keeps hourly, daily, weekly, and monthly snapshots of `/` and `/home` on that same filesystem. These snapshots help undo local changes but are not a backup against disk failure.
 
 ## Install from a live USB
 
@@ -53,21 +53,31 @@ Write the changes and quit `cfdisk`. **Formatting erases the selected partitions
 
 These commands are for new partitions on a dedicated disk. For dual boot, substitute the actual partition paths and do not run `mkfs.fat` or `mkswap` on an existing EFI or swap partition you intend to reuse; format only the new Linux and swap partitions.
 
-Format the partitions:
+Format the partitions and create Btrfs subvolumes:
 
 ```bash
 mkfs.fat -F 32 -n boot /dev/nvme0n1p1
-mkfs.ext4 -L nixos /dev/nvme0n1p2
+mkfs.btrfs -L nixos /dev/nvme0n1p2
 mkswap /dev/nvme0n1p3
 swapon /dev/nvme0n1p3
+mount /dev/nvme0n1p2 /mnt
+btrfs subvolume create /mnt/root
+btrfs subvolume create /mnt/home
+btrfs subvolume create /mnt/nix
+btrfs subvolume create /mnt/root/.snapshots
+btrfs subvolume create /mnt/home/.snapshots
+umount /mnt
 ```
 
-Encryption requires additional setup.
+Formatting erases the selected partition. Encryption requires additional setup.
 
 ### 3. Mount the filesystems
 
 ```bash
-mount /dev/nvme0n1p2 /mnt
+mount -o subvol=root,compress=zstd,noatime /dev/nvme0n1p2 /mnt
+mkdir -p /mnt/home /mnt/nix
+mount -o subvol=home,compress=zstd,noatime /dev/nvme0n1p2 /mnt/home
+mount -o subvol=nix,compress=zstd,noatime /dev/nvme0n1p2 /mnt/nix
 mkdir -p /mnt/boot
 mount /dev/nvme0n1p1 /mnt/boot
 findmnt -R /mnt

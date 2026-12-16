@@ -36,7 +36,7 @@ The shared configuration installs and configures the following desktop component
 | Media and communication | mpv, imv, Spotify, Discord |
 | System monitoring | btop |
 | NixOS maintenance | nh rebuild and cleanup |
-| Backups | Scheduled Restic backups |
+| Snapshots | Scheduled Btrfs snapshots of `/` and `/home` with Snapper |
 | Audio and connectivity | PipeWire, NetworkManager, Bluetooth |
 | Containers and application distribution | Docker, Flatpak |
 
@@ -47,7 +47,7 @@ The shared configuration installs and configures the following desktop component
 | `atlas` | Desktop | NVIDIA | US international | Enabled |
 | `hyperion` | Laptop | AMD | Brazilian | Disabled |
 
-Both hosts target `x86_64-linux`, track `nixos-unstable`, and use `caiocsx` as the primary user. The installation guide uses ext4, GRUB, and UEFI.
+Both hosts target `x86_64-linux`, track `nixos-unstable`, and use `caiocsx` as the primary user. The installation guide uses Btrfs, GRUB, and UEFI.
 
 ## Installation
 

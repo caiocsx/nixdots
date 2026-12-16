@@ -9,6 +9,6 @@
     ./network-manager.nix
     ./power-profiles.nix
     ./polkit.nix
-    ./restic.nix
+    ./snapper.nix
   ];
 }
