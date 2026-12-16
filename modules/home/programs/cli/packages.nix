@@ -9,6 +9,7 @@
     jq
     ripgrep
     fd
+    gh
     nixfmt
     codex
   ];
