@@ -1,6 +1,7 @@
-{ ... }:
+{ pkgs, ... }:
 {
   boot = {
+    kernelPackages = pkgs.linuxPackages_latest;
     loader = {
       timeout = 20;
       grub = {
