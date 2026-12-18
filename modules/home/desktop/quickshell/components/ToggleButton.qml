@@ -30,8 +30,8 @@ Rectangle {
             : (mouse.containsMouse ? Theme.surface2 : Theme.surface)
     border.width: 1
     border.color: stateAccent
-    Behavior on color { ColorAnimation { duration: 120 } }
-    Behavior on border.color { ColorAnimation { duration: 120 } }
+    Behavior on color { ColorAnimation { duration: Theme.animFast } }
+    Behavior on border.color { ColorAnimation { duration: Theme.animFast } }
 
     RowLayout {
         id: contentRow
@@ -78,7 +78,7 @@ Rectangle {
                 : root.alertOff ? Theme.withAlpha(Theme.danger, 0.3) : Theme.surface2
             border.width: 1
             border.color: root.checked ? Theme.accent : root.alertOff ? Theme.danger : Theme.border
-            Behavior on color { ColorAnimation { duration: 120 } }
+            Behavior on color { ColorAnimation { duration: Theme.animFast } }
 
             Rectangle {
                 width: 12

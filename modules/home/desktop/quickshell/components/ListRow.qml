@@ -23,7 +23,7 @@ Rectangle {
     implicitHeight: col.implicitHeight + 16
     radius: Theme.radiusSmall
     color: active || (interactive && mouse.containsMouse) ? Theme.surface : "transparent"
-    Behavior on color { ColorAnimation { duration: 120 } }
+    Behavior on color { ColorAnimation { duration: Theme.animFast } }
 
     MouseArea {
         id: mouse
