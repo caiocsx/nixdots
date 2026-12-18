@@ -10,5 +10,6 @@
     ./power-profiles.nix
     ./polkit.nix
     ./snapper.nix
+    ./upower.nix
   ];
 }

@@ -1,0 +1,241 @@
+pragma Singleton
+
+import QtQuick
+import Quickshell
+import Quickshell.Io
+
+// NetworkManager state and Wi-Fi actions used by the bar and Network popup.
+Singleton {
+    id: root
+
+    property bool enabled: false
+    property bool hasWifi: false
+    property bool busy: false
+    property string wifiDevice: ""
+    property string ssid: ""
+    property int wifiSignal: 0
+    property string wifiIp: ""
+
+    property string ethDevice: ""
+    property bool ethConnected: false
+    property string ethIp: ""
+    property string ethSpeed: ""
+    readonly property bool online: ethConnected || ssid !== ""
+
+    property var networks: []
+    property bool scanning: false
+    property string connecting: ""
+    property string error: ""
+    property bool scanAfterStatus: false
+
+    function fields(value, separator) {
+        const values = [];
+        let part = "", escaped = false;
+        for (const ch of (value ?? "")) {
+            if (escaped) { part += ch; escaped = false; }
+            else if (ch === "\\") escaped = true;
+            else if (ch === separator) { values.push(part); part = ""; }
+            else part += ch;
+        }
+        if (escaped) part += "\\";
+        values.push(part);
+        return values;
+    }
+
+    function refresh(withScan) {
+        if (withScan) scanAfterStatus = true;
+        if (!statusProc.running) statusProc.running = true;
+    }
+
+    function toggle() {
+        if (busy) return;
+        error = "";
+        busy = true;
+        toggleProc.targetEnabled = !enabled;
+        scanAfterStatus = toggleProc.targetEnabled;
+        toggleProc.errorText = "";
+        toggleProc.command = ["nmcli", "radio", "wifi", toggleProc.targetEnabled ? "on" : "off"];
+        toggleProc.running = true;
+    }
+
+    function scan(force) {
+        if (!enabled || scanning) return;
+        error = "";
+        scanning = true;
+        scanProc.stderrText = "";
+        scanProc.command = ["sh", "-c", scanScript, "sh", force ? "yes" : "auto"];
+        scanProc.running = true;
+    }
+
+    function connect(net, password) {
+        if (!net || !net.ssid || connecting !== "") return;
+        if (net.secure && !net.known && !(password ?? "")) {
+            error = "Enter the Wi-Fi password to connect.";
+            return;
+        }
+        error = "";
+        connecting = net.ssid;
+        connectProc.errorText = "";
+        connectProc.command = net.known
+            ? (wifiDevice
+                ? ["nmcli", "--wait", "30", "connection", "up", "uuid", net.uuid, "ifname", wifiDevice]
+                : ["nmcli", "--wait", "30", "connection", "up", "uuid", net.uuid])
+            : net.secure
+                ? (wifiDevice
+                    ? ["nmcli", "--wait", "30", "device", "wifi", "connect", net.ssid, "password", password, "ifname", wifiDevice]
+                    : ["nmcli", "--wait", "30", "device", "wifi", "connect", net.ssid, "password", password])
+                : (wifiDevice
+                    ? ["nmcli", "--wait", "30", "device", "wifi", "connect", net.ssid, "ifname", wifiDevice]
+                    : ["nmcli", "--wait", "30", "device", "wifi", "connect", net.ssid]);
+        connectProc.running = true;
+    }
+
+    function disconnect() {
+        if (!wifiDevice || connecting !== "") return;
+        connecting = ssid || "Wi-Fi";
+        connectProc.errorText = "";
+        connectProc.command = ["nmcli", "device", "disconnect", wifiDevice];
+        connectProc.running = true;
+    }
+
+    readonly property string statusScript: [
+        'radio=$(nmcli -t radio wifi 2>/dev/null)',
+        'dev=$(nmcli -t -f DEVICE,TYPE,STATE device 2>/dev/null)',
+        'w=$(printf "%s\\n" "$dev" | awk -F: \'$2=="wifi" && $3 ~ /^connected/ {print $1; exit}\')',
+        'e=$(printf "%s\\n" "$dev" | awk -F: \'$2=="ethernet" && $3 ~ /^connected/ {print $1; exit}\')',
+        '[ -z "$e" ] && e=$(printf "%s\\n" "$dev" | awk -F: \'$2=="ethernet" {print $1; exit}\')',
+        'printf "RADIO|%s\\n" "$radio"',
+        'printf "HAS_WIFI|%s\\n" "$(printf "%s\\n" "$dev" | awk -F: \'$2=="wifi" {print "1"; exit}\')"',
+        'printf "WIFI_DEV|%s\\n" "$w"',
+        'if [ -n "$w" ]; then',
+        '  printf "WIFI_SSID|%s\\n" "$(nmcli -g GENERAL.CONNECTION device show "$w" 2>/dev/null | head -n1)"',
+        '  printf "WIFI_SIG|%s\\n" "$(nmcli -t --escape no -f IN-USE,SIGNAL device wifi list --rescan no 2>/dev/null | awk -F: \'$1=="*" {print $2; exit}\')"',
+        '  printf "WIFI_IP|%s\\n" "$(ip -4 -o addr show dev "$w" 2>/dev/null | awk \'{print $4; exit}\')"',
+        'fi',
+        'printf "ETH_DEV|%s\\n" "$e"',
+        'if [ -n "$e" ]; then',
+        '  eth_state=$(printf "%s\\n" "$dev" | awk -F: -v d="$e" \'$1==d {print $3; exit}\')',
+        '  printf "ETH_STATE|%s\\n" "$eth_state"',
+        '  printf "ETH_IP|%s\\n" "$(ip -4 -o addr show dev "$e" 2>/dev/null | awk \'{print $4; exit}\')"',
+        '  printf "ETH_SPEED|%s\\n" "$(cat "/sys/class/net/$e/speed" 2>/dev/null)"',
+        'fi'
+    ].join("\n")
+
+    Process {
+        id: statusProc
+        command: ["sh", "-c", root.statusScript]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const map = {};
+                for (const line of text.split("\n")) {
+                    const sep = line.indexOf("|");
+                    if (sep > 0) map[line.slice(0, sep)] = line.slice(sep + 1);
+                }
+                root.enabled = map.RADIO === "enabled";
+                root.hasWifi = map.HAS_WIFI === "1";
+                root.wifiDevice = map.WIFI_DEV ?? "";
+                root.ssid = root.enabled ? (map.WIFI_SSID ?? "") : "";
+                root.wifiSignal = root.ssid !== "" ? Math.max(0, Math.min(100, parseInt(map.WIFI_SIG) || 0)) : 0;
+                root.wifiIp = map.WIFI_IP ?? "";
+                root.ethDevice = map.ETH_DEV ?? "";
+                root.ethConnected = /^connected/.test(map.ETH_STATE ?? "");
+                root.ethIp = map.ETH_IP ?? "";
+                const speed = parseInt(map.ETH_SPEED);
+                root.ethSpeed = speed > 0 ? (speed >= 1000 ? speed / 1000 + " Gb/s" : speed + " Mb/s") : "";
+                if (root.scanAfterStatus && !root.busy) {
+                    root.scanAfterStatus = false;
+                    if (root.enabled) root.scan(false);
+                }
+            }
+        }
+    }
+
+    Process {
+        id: toggleProc
+        property bool targetEnabled: false
+        property string errorText: ""
+        stderr: StdioCollector { onStreamFinished: toggleProc.errorText = text.trim() }
+        onExited: (code, status) => {
+            root.busy = false;
+            if (code !== 0) root.error = errorText || "Could not change Wi-Fi state.";
+            root.refresh();
+            if (code === 0 && targetEnabled) root.scanAfterStatus = true;
+            if (code === 0 && !targetEnabled) root.networks = [];
+        }
+    }
+
+    readonly property string scanScript: [
+        'list=$(timeout 20 nmcli -t --escape yes -f IN-USE,SIGNAL,SECURITY,SSID device wifi list --rescan "$1" 2>&1)',
+        'rc=$?',
+        'if [ "$rc" -ne 0 ]; then printf "%s\\n" "$list" >&2; exit "$rc"; fi',
+        'printf "%s\\n" "$list" | sed "s/^/N|/"',
+        'nmcli -t --escape yes -f UUID,TYPE connection show 2>/dev/null | while IFS= read -r row; do',
+        '  case "$row" in *:802-11-wireless)',
+        '    uuid=${row%:*}',
+        '    ssid=$(nmcli -g 802-11-wireless.ssid connection show uuid "$uuid" 2>/dev/null)',
+        '    [ -n "$ssid" ] && printf "K|%s|%s\\n" "$ssid" "$uuid";;',
+        '  esac',
+        'done'
+    ].join("\n")
+
+    Process {
+        id: scanProc
+        property string stderrText: ""
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const saved = {};
+                const aps = {};
+                const lines = text.split("\n");
+                for (const line of lines) {
+                    if (!line.startsWith("K|")) continue;
+                    const record = line.slice(2);
+                    const sep = record.lastIndexOf("|");
+                    if (sep < 0) continue;
+                    const name = record.slice(0, sep);
+                    const uuid = record.slice(sep + 1);
+                    if (name && uuid && !saved[name]) saved[name] = uuid;
+                }
+                for (const line of lines) {
+                    if (!line.startsWith("N|")) continue;
+                    const f = root.fields(line.slice(2), ":");
+                    if (f.length < 4) continue;
+                    const name = f.slice(3).join(":");
+                    if (!name) continue;
+                    const sec = f[2];
+                    const item = {
+                        ssid: name,
+                        signal: parseInt(f[1]) || 0,
+                        security: !sec || sec === "--" ? "Open network" : sec,
+                        secure: !!sec && sec !== "--",
+                        active: f[0].trim() === "*",
+                        known: saved[name] !== undefined,
+                        uuid: saved[name] ?? ""
+                    };
+                    if (!aps[name] || item.active || (!aps[name].active && item.signal > aps[name].signal))
+                        aps[name] = item;
+                }
+                root.networks = Object.values(aps).sort((a, b) =>
+                    Number(b.active) - Number(a.active) || Number(b.known) - Number(a.known) || b.signal - a.signal);
+            }
+        }
+        stderr: StdioCollector { onStreamFinished: scanProc.stderrText = text.trim() }
+        onExited: (code, status) => {
+            root.scanning = false;
+            if (code !== 0) root.error = stderrText.split("\n").slice(-1)[0] || "Wi-Fi scan failed.";
+        }
+    }
+
+    Process {
+        id: connectProc
+        property string errorText: ""
+        stderr: StdioCollector { onStreamFinished: connectProc.errorText = text.trim() }
+        onExited: (code, status) => {
+            root.connecting = "";
+            if (code !== 0) root.error = errorText.split("\n").slice(-1)[0] || "Could not connect to the selected network.";
+            root.refresh();
+            root.scan(false);
+        }
+    }
+
+    Component.onCompleted: refresh()
+}

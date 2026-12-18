@@ -93,6 +93,15 @@
         blur_popups = true;
       }
       {
+        name = "blur-quickshell-bar";
+        match = {
+          namespace = "^(quickshell-bar)$";
+        };
+        blur = true;
+        ignore_alpha = 0.1;
+        blur_popups = true;
+      }
+      {
         name = "blur-swaync";
         match = {
           namespace = "^(swaync-control-center|swaync-notification-window)$";

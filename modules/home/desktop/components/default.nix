@@ -9,6 +9,7 @@
     ./swaync.nix
     ./vicinae.nix
     ./waybar.nix
+    ./quickshell.nix
     ./hyprsunset.nix
   ];
 }
