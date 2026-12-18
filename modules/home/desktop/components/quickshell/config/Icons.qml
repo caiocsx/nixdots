@@ -24,6 +24,10 @@ Singleton {
     readonly property string chevronLeft:   g(0xF0141)
     readonly property string chevronRight:  g(0xF0142)
     readonly property string external:      g(0xF03CC)
+    readonly property string lock:          g(0xF033E)
+    readonly property string lockOpen:      g(0xF033F)
+    readonly property string eye:           g(0xF0208)
+    readonly property string eyeOff:        g(0xF0209)
 
     // Network & Bluetooth
     readonly property string ethernet:      g(0xF0200)

@@ -69,4 +69,10 @@ Singleton {
     readonly property string iconFont: StylixTokens.iconFont
     readonly property int fontSize: 14
     readonly property int iconSize: 19
+
+    // Motion
+    readonly property int animFast: 120
+    readonly property int animNormal: 160
+    readonly property int animSlow: 180
+    readonly property int animSlide: 220
 }
