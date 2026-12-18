@@ -1,4 +1,4 @@
-// Clock in the bar: left-click opens the calendar, right-click toggles format.
+// Clock in the bar: left-click opens the center hub, right-click toggles format.
 
 import QtQuick
 import qs.config
@@ -15,22 +15,6 @@ BarItem {
     tabular: true
     label: Qt.formatDateTime(BarState.clock.date, alternate ? altFormat : format)
 
-    function openCal()  { calendar.open = true; }
-    function closeCal() { calendar.open = false; }
-    function toggleCalendar() {
-        if (calendar.open) closeCal();
-        else openCal();
-    }
-
-    onClicked: toggleCalendar()
+    onClicked: BarState.toggleCalendar(root.barWindow, root, "overview")
     onRightClicked: if (allowAlternate) alternate = !alternate
-
-    CalendarPopup {
-        id: calendar
-        barWindow: root.barWindow
-        target: root
-        open: false
-
-        onDismissed: calendar.open = false
-    }
 }

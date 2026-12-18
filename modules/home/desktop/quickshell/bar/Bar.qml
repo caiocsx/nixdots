@@ -31,8 +31,6 @@ Scope {
             if (root.hasModule("bluetooth")) Bluetooth.refresh();
             if (root.hasModule("battery")) Battery.refresh();
             if (root.hasModule("brightness")) Brightness.refresh();
-            if (root.hasModule("profile")) PowerProfile.refresh();
-            if (root.hasModule("memory") || root.hasModule("cpu")) SystemStats.refresh();
         }
     }
 

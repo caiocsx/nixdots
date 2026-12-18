@@ -1,6 +1,7 @@
 // A single bar module, selected by name from the layout ("clock", "workspaces:kanji", ...).
 
 import QtQuick
+import QtQuick.Layouts
 import Quickshell
 import Quickshell.Wayland
 import qs.config
@@ -30,9 +31,6 @@ Item {
         volume: volumeC,
         brightness: brightnessC,
         battery: batteryC,
-        cpu: cpuC,
-        memory: memoryC,
-        profile: profileC,
         notification: notificationC,
         tray: trayC,
         clipboard: clipboardC
@@ -41,8 +39,7 @@ Item {
     visible: ({
         bluetooth: Bluetooth.available,
         brightness: Config.brightnessAvailable && Brightness.available,
-        battery: Config.batteryAvailable && Battery.available,
-        profile: PowerProfile.available
+        battery: Config.batteryAvailable && Battery.available
     })[kind] ?? true
 
     implicitWidth: frame.implicitWidth
@@ -213,42 +210,9 @@ Item {
     }
 
     Component {
-        id: cpuC
-        BarItem {
-            id: cpuItem
-            icon: Icons.cpu
-            label: Math.round(SystemStats.cpu * 100) + "%"
-            iconColor: SystemStats.cpu > 0.8 ? Theme.rose : Theme.text
-            onClicked: BarPopup.toggle("memory", cpuItem, root.window)
-            onRightClicked: Quickshell.execDetached(["kitty", "-e", "btop"])
-        }
-    }
-
-    Component {
-        id: memoryC
-        BarItem {
-            id: memoryItem
-            icon: Icons.memory
-            label: Math.round(SystemStats.mem * 100) + "%"
-            onClicked: BarPopup.toggle("memory", memoryItem, root.window)
-            onRightClicked: Quickshell.execDetached(["kitty", "-e", "btop"])
-        }
-    }
-
-    Component {
-        id: profileC
-        BarItem {
-            id: profileItem
-            visible: PowerProfile.available
-            icon: PowerProfile.current === "performance" ? Icons.speed
-                : PowerProfile.current === "power-saver" ? Icons.leaf : Icons.balance
-            onClicked: BarPopup.toggle("profile", profileItem, root.window)
-        }
-    }
-
-    Component {
         id: notificationC
         BarItem {
+            id: notificationItem
             icon: ({
                 "notification": Icons.bellBadge,
                 "none": Icons.bellOutline,
@@ -262,7 +226,7 @@ Item {
             label: Notifications.count > 0 ? String(Notifications.count) : ""
             iconColor: Notifications.count > 0 && !Notifications.dnd ? Theme.accent : Theme.text
             dimmed: Notifications.dnd
-            onClicked: Notifications.toggleCenter()
+            onClicked: BarState.toggleCalendar(root.window, notificationItem, "notifications")
             onRightClicked: Notifications.toggleDnd()
             onMiddleClicked: Notifications.clearAll()
         }
@@ -278,32 +242,39 @@ Item {
 
     Component {
         id: trayC
-        Loader {
-            sourceComponent: root.arg === "popup" ? trayPopupC : trayInlineC
-        }
-    }
+        RowLayout {
+            id: trayRoot
+            property bool expanded: false
+            readonly property bool hasItems: tray.hasItems
+            spacing: trayRoot.expanded && tray.hasItems ? 4 : 0
 
-    Component {
-        id: trayInlineC
-        Item {
-            visible: tray.implicitWidth > 0
-            implicitWidth: tray.implicitWidth + 12
-            implicitHeight: tray.implicitHeight
+            // Collapse automatically when the tray becomes empty.
+            onHasItemsChanged: if (!hasItems) expanded = false
 
-            Tray {
-                id: tray
-                anchors.centerIn: parent
-                window: root.window
+            BarItem {
+                visible: trayRoot.hasItems
+                icon: trayRoot.expanded ? Icons.chevronRight : Icons.chevronLeft
+                onClicked: trayRoot.expanded = !trayRoot.expanded
             }
-        }
-    }
 
-    Component {
-        id: trayPopupC
-        BarItem {
-            id: trayBtn
-            icon: Icons.tray
-            onClicked: BarPopup.toggle("tray", trayBtn, root.window)
+            Item {
+                id: trayItems
+                clip: true
+                visible: opacity > 0
+                opacity: trayRoot.expanded && trayRoot.hasItems ? 1 : 0
+                implicitWidth: trayRoot.expanded && trayRoot.hasItems ? tray.implicitWidth : 0
+                implicitHeight: tray.implicitHeight
+
+                Behavior on implicitWidth { NumberAnimation { duration: 220; easing.type: Easing.InOutCubic } }
+                Behavior on opacity { NumberAnimation { duration: 180; easing.type: Easing.InOutCubic } }
+
+                Tray {
+                    id: tray
+                    anchors.verticalCenter: parent.verticalCenter
+                    anchors.left: parent.left
+                    window: root.window
+                }
+            }
         }
     }
 

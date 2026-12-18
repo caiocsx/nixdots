@@ -11,9 +11,12 @@ RowLayout {
     id: root
 
     required property var window
+    readonly property bool hasItems: repeater.count > 0
     spacing: 8
 
     Repeater {
+        id: repeater
+
         model: SystemTray.items
 
         MouseArea {

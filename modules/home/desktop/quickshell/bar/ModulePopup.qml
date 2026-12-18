@@ -23,8 +23,6 @@ PopupWindow {
         volume: "Sound",
         brightness: "Brightness",
         battery: "Battery",
-        memory: "System",
-        profile: "Power profile",
         bluetooth: "Bluetooth",
         window: "Window",
         tray: "System tray"
@@ -45,8 +43,6 @@ PopupWindow {
             volume: volumeC,
             brightness: brightnessC,
             battery: batteryC,
-            memory: memoryC,
-            profile: profileC,
             bluetooth: bluetoothC,
             window: windowC,
             tray: trayC
@@ -59,10 +55,19 @@ PopupWindow {
             case "volume":     Audio.refresh(); break;
             case "brightness": Brightness.refresh(); break;
             case "battery":    Battery.refresh(); PowerProfile.refresh(); GpuStatus.refresh(); break;
-            case "memory":     SystemStats.refresh(); break;
-            case "profile":    PowerProfile.refresh(); GpuStatus.refresh(); break;
             case "bluetooth":  Bluetooth.refresh(); break;
         }
+    }
+
+    function prettyAudioName(name, isSource) {
+        const n = String(name || "");
+        if (/Ryzen HD Audio Controller|Family 17h.*HD Audio|HD-Audio Generic.*Analog|HDA.*Analog/i.test(n))
+            return isSource ? "Analog Input" : "Analog Output";
+        if (/HDMI|DisplayPort|Digital Stereo.*HDMI|Graphics Card.*Digital/i.test(n))
+            return isSource ? "HDMI Input" : "HDMI Output";
+        if (/Analog/i.test(n) && /Audio Controller|HD Audio/i.test(n))
+            return isSource ? "Analog Input" : "Analog Output";
+        return n;
     }
 
     anchor.window: barWindow
@@ -128,11 +133,6 @@ PopupWindow {
                         font.family: Theme.font
                         font.pixelSize: 12
                         font.letterSpacing: 1.5
-                    }
-
-                    TextButton {
-                        text: Icons.close
-                        onClicked: BarPopup.close()
                     }
                 }
 
@@ -462,7 +462,7 @@ PopupWindow {
                 model: Audio.sinks
                 ListRow {
                     icon: Icons.speaker
-                    title: modelData.name
+                    title: popup.prettyAudioName(modelData.name, false)
                     sub: modelData.isDefault ? "Default output" : "Output"
                     active: modelData.isDefault
                     onClicked: Audio.setDefault(modelData, true)
@@ -502,7 +502,7 @@ PopupWindow {
                     model: Audio.sources
                     ListRow {
                         icon: Icons.mic
-                        title: modelData.name
+                        title: popup.prettyAudioName(modelData.name, true)
                         sub: modelData.isDefault ? "Default input" : "Input"
                         active: modelData.isDefault
                         onClicked: Audio.setDefault(modelData, false)
@@ -558,92 +558,6 @@ PopupWindow {
                 color: Theme.subtext
                 font.family: Theme.font
                 font.pixelSize: Theme.fontSize - 2
-            }
-
-            Text {
-                visible: !PowerProfile.available
-                text: "Power profile service unavailable"
-                color: Theme.muted
-                font.family: Theme.font
-                font.pixelSize: Theme.fontSize - 2
-            }
-
-            Repeater {
-                model: PowerProfile.profiles
-                ListRow {
-                    icon: modelData === "performance" ? Icons.speed
-                        : modelData === "power-saver" ? Icons.leaf : Icons.balance
-                    title: PowerProfile.pretty(modelData)
-                    active: modelData === PowerProfile.current
-                    busy: PowerProfile.applying
-                    onClicked: PowerProfile.set(modelData)
-                }
-            }
-
-            Text {
-                visible: PowerProfile.error !== ""
-                text: PowerProfile.error
-                color: Theme.danger
-                font.family: Theme.font
-                font.pixelSize: Theme.fontSize - 2
-            }
-        }
-    }
-
-    Component {
-        id: memoryC
-        ColumnLayout {
-            spacing: 8
-
-            ListRow {
-                icon: Icons.cpu
-                title: "CPU " + Math.round(SystemStats.cpu * 100) + "%"
-                sub: "Current processor usage"
-                active: true
-                interactive: false
-            }
-
-            ListRow {
-                icon: Icons.memory
-                title: Math.round(SystemStats.mem * 100) + "% used"
-                sub: SystemStats.formatKiB(SystemStats.memUsed) + " / " + SystemStats.formatKiB(SystemStats.memTotal)
-                active: true
-                interactive: false
-            }
-
-            RowLayout {
-                Layout.fillWidth: true
-                Text {
-                    Layout.fillWidth: true
-                    text: "Temperature: " + (SystemStats.temp > 0 ? SystemStats.temp + " °C" : "n/a")
-                    color: Theme.subtext
-                    font.family: Theme.font
-                    font.pixelSize: Theme.fontSize - 2
-                }
-                TextButton {
-                    text: "btop"
-                    onClicked: {
-                        Quickshell.execDetached(["kitty", "-e", "btop"]);
-                        BarPopup.close();
-                    }
-                }
-            }
-        }
-    }
-
-    Component {
-        id: profileC
-        ColumnLayout {
-            spacing: 8
-
-            ListRow {
-                icon: Icons.cpu
-                title: GpuStatus.running ? "GPU running"
-                    : GpuStatus.available ? "GPU idle" : "GPU status unavailable"
-                sub: GpuStatus.summary
-                trailing: GpuStatus.available ? GpuStatus.utilization + "%" : ""
-                active: GpuStatus.running
-                interactive: false
             }
 
             Text {

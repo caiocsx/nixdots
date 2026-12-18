@@ -1,3 +1,5 @@
+//@ pragma UseQApplication
+
 import QtQuick
 import Quickshell
 import Quickshell.Io
@@ -12,6 +14,16 @@ ShellRoot {
         sourceComponent: ModulePopup {
             barWindow: BarPopup.barWindow
             target: BarPopup.target
+        }
+    }
+
+    Loader {
+        active: BarState.calendarOpen || BarState.calendarClosing
+        sourceComponent: CalendarPopup {
+            barWindow: BarState.calendarWindow
+            target: BarState.calendarTarget
+            open: BarState.calendarOpen
+            onDismissed: BarState.dismissCalendar()
         }
     }
 
