@@ -8,7 +8,7 @@
     ./hypridle.nix
     ./swaync.nix
     ./vicinae.nix
-    ./waybar.nix
+    # ./waybar.nix
     ./quickshell.nix
     ./hyprsunset.nix
   ];

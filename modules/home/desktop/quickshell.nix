@@ -80,11 +80,8 @@ in
 {
   programs.quickshell = {
     enable = true;
+    systemd.enable = true;
     activeConfig = "default";
     configs.default = quickshellConfig;
-
-    # Keep the current Waybar session as the default while the new shell is
-    # tested. Start this config manually with `qs -c default` for now.
-    systemd.enable = false;
   };
 }
