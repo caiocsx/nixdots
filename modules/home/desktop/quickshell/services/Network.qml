@@ -3,298 +3,239 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
-import Quickshell.Networking as NM
 
+// NetworkManager state and Wi-Fi actions used by the bar and Network popup.
 Singleton {
     id: root
 
-    readonly property var devices: NM.Networking.devices.values
-    readonly property var wifi: preferredDevice(NM.DeviceType.Wifi)
-    readonly property var ethernet: preferredDevice(NM.DeviceType.Wired)
-    readonly property bool hasWifi: !!wifi
-    readonly property bool enabled: NM.Networking.wifiEnabled
-    readonly property string ethDevice: ethernet?.name ?? ""
-    readonly property bool ethConnected: !!ethernet?.connected
-    readonly property string ethSpeed: {
-        const speed = ethernet?.linkSpeed ?? 0;
-        return speed > 0 ? (speed >= 1000 ? speed / 1000 + " Gb/s" : speed + " Mb/s") : "";
-    }
-    readonly property var networks: enabled && wifi ? wifi.networks.values.filter(n => n.name) : []
-    readonly property var activeNetwork: networks.find(n => n.connected) ?? null
-    readonly property string ssid: activeNetwork?.name ?? ""
-    readonly property int wifiSignal: Math.round((activeNetwork?.signalStrength ?? 0) * 100)
-    readonly property bool online: ethConnected || !!activeNetwork
-    readonly property var knownNetworks: networks.filter(n => n.connected || (n.known && n.name !== retrySsid))
-    readonly property var otherNetworks: networks.filter(n => !n.connected && (!n.known || n.name === retrySsid))
-    property bool monitoring: false
+    property bool enabled: false
+    property bool hasWifi: false
+    property bool busy: false
+    property string wifiDevice: ""
+    property string ssid: ""
+    property int wifiSignal: 0
+    property string wifiIp: ""
+
+    property string ethDevice: ""
+    property bool ethConnected: false
+    property string ethIp: ""
+    property string ethSpeed: ""
+    readonly property bool online: ethConnected || ssid !== ""
+
+    property var networks: []
+    property bool scanning: false
+    property string connecting: ""
     property string error: ""
+    property bool scanAfterStatus: false
 
-    function preferredDevice(type) {
-        const candidates = devices.filter(d => d.type === type);
-        return candidates.find(d => d.connected) ?? candidates[0] ?? null;
+    function fields(value, separator) {
+        const values = [];
+        let part = "", escaped = false;
+        for (const ch of (value ?? "")) {
+            if (escaped) { part += ch; escaped = false; }
+            else if (ch === "\\") escaped = true;
+            else if (ch === separator) { values.push(part); part = ""; }
+            else part += ch;
+        }
+        if (escaped) part += "\\";
+        values.push(part);
+        return values;
     }
 
-    function secure(n) {
-        return n.security !== NM.WifiSecurityType.Open && n.security !== NM.WifiSecurityType.Owe;
+    function refresh(withScan) {
+        if (withScan) scanAfterStatus = true;
+        if (!statusProc.running) statusProc.running = true;
     }
-
-    property bool powerTarget: false
-    readonly property bool desiredState: powerDeadline.running ? powerTarget : enabled
-    readonly property bool busy: powerDeadline.running || !!forgetting
-    readonly property bool scanning: scanTimer.running || !!wifi?.scannerEnabled
-    property var scanner: null
 
     function toggle() {
-        if (busy || connecting || !wifi)
-            return;
-        if (!enabled && !NM.Networking.wifiHardwareEnabled) {
-            error = "Wi-Fi is blocked by the hardware switch.";
-            return;
-        }
+        if (busy) return;
         error = "";
-        powerTarget = !enabled;
-        powerDeadline.restart();
-        NM.Networking.wifiEnabled = powerTarget;
+        busy = true;
+        toggleProc.targetEnabled = !enabled;
+        scanAfterStatus = toggleProc.targetEnabled;
+        toggleProc.errorText = "";
+        toggleProc.command = ["nmcli", "radio", "wifi", toggleProc.targetEnabled ? "on" : "off"];
+        toggleProc.running = true;
     }
 
-    onEnabledChanged: {
-        if (enabled === powerTarget)
-            powerDeadline.stop();
-        if (!enabled)
-            stopScan();
-        else if (monitoring)
-            scan();
+    function scan(force) {
+        if (!enabled || scanning) return;
+        error = "";
+        scanning = true;
+        scanProc.stderrText = "";
+        scanProc.command = ["sh", "-c", scanScript, "sh", force ? "yes" : "auto"];
+        scanProc.running = true;
     }
 
-    Timer {
-        id: powerDeadline
-        interval: 6000
-        onTriggered: root.error = "Could not change Wi-Fi state."
-    }
-
-    function scan() {
-        if (!monitoring || !enabled || !wifi || scanning)
-            return;
-        scanner = wifi;
-        scanner.scannerEnabled = true;
-        scanTimer.restart();
-    }
-
-    function stopScan() {
-        scanTimer.stop();
-        if (scanner)
-            scanner.scannerEnabled = false;
-        scanner = null;
-    }
-
-    onMonitoringChanged: if (!monitoring) {
-        stopScan();
-        clearConnectError();
-        retrySsid = "";
-    }
-    Component.onDestruction: stopScan()
-    onWifiChanged: if (monitoring) {
-        stopScan();
-        scan();
-    }
-
-    Timer {
-        id: scanTimer
-        interval: 10000
-        onTriggered: root.stopScan()
-    }
-
-    property string connecting: ""
-    property var target: null
-    property bool disconnecting: false
-    property bool usingPassword: false
-    property string retrySsid: ""
-    property string connectErrorSsid: ""
-    property string connectError: ""
-
-    function clearConnectError(name) {
-        if (!name || name === connectErrorSsid) {
-            connectErrorSsid = "";
-            connectError = "";
-        }
-    }
-
-    function connect(n, password) {
-        if (!n || busy || connecting)
-            return;
-        const needsPassword = secure(n) && (!n.known || retrySsid === n.name);
-        if (needsPassword && !password) {
+    function connect(net, password) {
+        if (!net || !net.ssid || connecting !== "") return;
+        if (net.secure && !net.known && !(password ?? "")) {
             error = "Enter the Wi-Fi password to connect.";
             return;
         }
         error = "";
-        clearConnectError();
-        disconnecting = false;
-        usingPassword = needsPassword;
-        connecting = n.name;
-        target = n;
-        connectionDeadline.restart();
-        if (needsPassword)
-            n.connectWithPsk(password);
-        else if (n.known && n.nmSettings.length)
-            n.connectWithSettings(n.nmSettings[0]);
-        else
-            n.connect();
+        connecting = net.ssid;
+        connectProc.errorText = "";
+        connectProc.command = net.known
+            ? (wifiDevice
+                ? ["nmcli", "--wait", "30", "connection", "up", "uuid", net.uuid, "ifname", wifiDevice]
+                : ["nmcli", "--wait", "30", "connection", "up", "uuid", net.uuid])
+            : net.secure
+                ? (wifiDevice
+                    ? ["nmcli", "--wait", "30", "device", "wifi", "connect", net.ssid, "password", password, "ifname", wifiDevice]
+                    : ["nmcli", "--wait", "30", "device", "wifi", "connect", net.ssid, "password", password])
+                : (wifiDevice
+                    ? ["nmcli", "--wait", "30", "device", "wifi", "connect", net.ssid, "ifname", wifiDevice]
+                    : ["nmcli", "--wait", "30", "device", "wifi", "connect", net.ssid]);
+        connectProc.running = true;
     }
 
     function disconnect() {
-        if (!activeNetwork || connecting || busy)
-            return;
-        error = "";
-        disconnecting = true;
-        usingPassword = false;
-        connecting = ssid;
-        target = activeNetwork;
-        connectionDeadline.restart();
-        target.disconnect();
+        if (!wifiDevice || connecting !== "") return;
+        connecting = ssid || "Wi-Fi";
+        connectProc.errorText = "";
+        connectProc.command = ["nmcli", "device", "disconnect", wifiDevice];
+        connectProc.running = true;
     }
 
-    function finish(message) {
-        connectionDeadline.stop();
-        if (message && usingPassword && monitoring) {
-            // Keep the retry form accessible without deleting saved profiles.
-            retrySsid = connecting;
-            connectErrorSsid = connecting;
-            connectError = message;
-        } else {
-            error = message;
-            if (!message)
-                retrySsid = "";
-        }
-        target = null;
-        connecting = "";
-    }
+    readonly property string statusScript: [
+        'radio=$(nmcli -t radio wifi 2>/dev/null)',
+        'dev=$(nmcli -t -f DEVICE,TYPE,STATE device 2>/dev/null)',
+        'w=$(printf "%s\\n" "$dev" | awk -F: \'$2=="wifi" && $3 ~ /^connected/ {print $1; exit}\')',
+        'e=$(printf "%s\\n" "$dev" | awk -F: \'$2=="ethernet" && $3 ~ /^connected/ {print $1; exit}\')',
+        '[ -z "$e" ] && e=$(printf "%s\\n" "$dev" | awk -F: \'$2=="ethernet" {print $1; exit}\')',
+        'printf "RADIO|%s\\n" "$radio"',
+        'printf "HAS_WIFI|%s\\n" "$(printf "%s\\n" "$dev" | awk -F: \'$2=="wifi" {print "1"; exit}\')"',
+        'printf "WIFI_DEV|%s\\n" "$w"',
+        'if [ -n "$w" ]; then',
+        '  printf "WIFI_SSID|%s\\n" "$(nmcli -g GENERAL.CONNECTION device show "$w" 2>/dev/null | head -n1)"',
+        '  printf "WIFI_SIG|%s\\n" "$(nmcli -t --escape no -f IN-USE,SIGNAL device wifi list --rescan no 2>/dev/null | awk -F: \'$1=="*" {print $2; exit}\')"',
+        '  printf "WIFI_IP|%s\\n" "$(ip -4 -o addr show dev "$w" 2>/dev/null | awk \'{print $4; exit}\')"',
+        'fi',
+        'printf "ETH_DEV|%s\\n" "$e"',
+        'if [ -n "$e" ]; then',
+        '  eth_state=$(printf "%s\\n" "$dev" | awk -F: -v d="$e" \'$1==d {print $3; exit}\')',
+        '  printf "ETH_STATE|%s\\n" "$eth_state"',
+        '  printf "ETH_IP|%s\\n" "$(ip -4 -o addr show dev "$e" 2>/dev/null | awk \'{print $4; exit}\')"',
+        '  printf "ETH_SPEED|%s\\n" "$(cat "/sys/class/net/$e/speed" 2>/dev/null)"',
+        'fi'
+    ].join("\n")
 
-    onTargetChanged: if (!target && connecting && connectionDeadline.running)
-        finish(disconnecting ? "" : "Network out of range.")
-
-    Connections {
-        target: root.target
-        function onConnectedChanged() {
-            if (root.target && root.target.connected !== root.disconnecting)
-                root.finish("");
-        }
-        function onConnectionFailed(reason) {
-            if (reason === NM.ConnectionFailReason.WifiNetworkLost)
-                root.finish("Network out of range.");
-            else if (reason === NM.ConnectionFailReason.NoSecrets || reason === NM.ConnectionFailReason.WifiAuthTimeout) {
-                if (root.target && root.secure(root.target))
-                    root.usingPassword = true;
-                root.finish("Authentication failed.");
-            } else
-                root.finish("Connection failed.");
-        }
-    }
-
-    Timer {
-        id: connectionDeadline
-        interval: 30000
-        onTriggered: root.finish("Connection timed out.")
-    }
-
-    property string forgetting: ""
-    readonly property bool profileExists: !!forgetting && networks.some(n => n.nmSettings.some(s => s.uuid === forgetting))
-    onProfileExistsChanged: if (!profileExists)
-        Qt.callLater(confirmRemoval)
-
-    function confirmRemoval() {
-        if (forgetting && !profileExists) {
-            forgetDeadline.stop();
-            forgetting = "";
+    Process {
+        id: statusProc
+        command: ["sh", "-c", root.statusScript]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const map = {};
+                for (const line of text.split("\n")) {
+                    const sep = line.indexOf("|");
+                    if (sep > 0) map[line.slice(0, sep)] = line.slice(sep + 1);
+                }
+                root.enabled = map.RADIO === "enabled";
+                root.hasWifi = map.HAS_WIFI === "1";
+                root.wifiDevice = map.WIFI_DEV ?? "";
+                root.ssid = root.enabled ? (map.WIFI_SSID ?? "") : "";
+                root.wifiSignal = root.ssid !== "" ? Math.max(0, Math.min(100, parseInt(map.WIFI_SIG) || 0)) : 0;
+                root.wifiIp = map.WIFI_IP ?? "";
+                root.ethDevice = map.ETH_DEV ?? "";
+                root.ethConnected = /^connected/.test(map.ETH_STATE ?? "");
+                root.ethIp = map.ETH_IP ?? "";
+                const speed = parseInt(map.ETH_SPEED);
+                root.ethSpeed = speed > 0 ? (speed >= 1000 ? speed / 1000 + " Gb/s" : speed + " Mb/s") : "";
+                if (root.scanAfterStatus && !root.busy) {
+                    root.scanAfterStatus = false;
+                    if (root.enabled) root.scan(false);
+                }
+            }
         }
     }
 
-    function forget(n) {
-        if (!n || busy || connecting)
-            return;
-        const profile = n.nmSettings[0];
-        if (!profile?.uuid) {
-            error = "No saved profile found.";
-            return;
-        }
-        error = "";
-        forgetting = profile.uuid;
-        forgetDeadline.restart();
-        profile.forget();
-        Qt.callLater(confirmRemoval);
-    }
-
-    Timer {
-        id: forgetDeadline
-        interval: 6000
-        onTriggered: {
-            root.forgetting = "";
-            root.error = "Could not remove the saved profile.";
+    Process {
+        id: toggleProc
+        property bool targetEnabled: false
+        property string errorText: ""
+        stderr: StdioCollector { onStreamFinished: toggleProc.errorText = text.trim() }
+        onExited: (code, status) => {
+            root.busy = false;
+            if (code !== 0) root.error = errorText || "Could not change Wi-Fi state.";
+            root.refresh();
+            if (code === 0 && targetEnabled) root.scanAfterStatus = true;
+            if (code === 0 && !targetEnabled) root.networks = [];
         }
     }
 
-    function formatRate(bps) {
-        if (bps < 1024)
-            return Math.round(bps) + " B/s";
-        if (bps < 1024 * 1024)
-            return (bps / 1024).toFixed(1) + " KB/s";
-        return (bps / (1024 * 1024)).toFixed(1) + " MB/s";
-    }
-    function formatBytes(bytes) {
-        if (bytes < 1024)
-            return Math.round(bytes) + " B";
-        if (bytes < 1024 * 1024)
-            return (bytes / 1024).toFixed(1) + " KB";
-        if (bytes < 1024 * 1024 * 1024)
-            return (bytes / (1024 * 1024)).toFixed(1) + " MB";
-        return (bytes / (1024 * 1024 * 1024)).toFixed(2) + " GB";
+    readonly property string scanScript: [
+        'list=$(timeout 20 nmcli -t --escape yes -f IN-USE,SIGNAL,SECURITY,SSID device wifi list --rescan "$1" 2>&1)',
+        'rc=$?',
+        'if [ "$rc" -ne 0 ]; then printf "%s\\n" "$list" >&2; exit "$rc"; fi',
+        'printf "%s\\n" "$list" | sed "s/^/N|/"',
+        'nmcli -t --escape yes -f UUID,TYPE connection show 2>/dev/null | while IFS= read -r row; do',
+        '  case "$row" in *:802-11-wireless)',
+        '    uuid=${row%:*}',
+        '    ssid=$(nmcli -g 802-11-wireless.ssid connection show uuid "$uuid" 2>/dev/null)',
+        '    [ -n "$ssid" ] && printf "K|%s|%s\\n" "$ssid" "$uuid";;',
+        '  esac',
+        'done'
+    ].join("\n")
+
+    Process {
+        id: scanProc
+        property string stderrText: ""
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const saved = {};
+                const aps = {};
+                const lines = text.split("\n");
+                for (const line of lines) {
+                    if (!line.startsWith("K|")) continue;
+                    const record = line.slice(2);
+                    const sep = record.lastIndexOf("|");
+                    if (sep < 0) continue;
+                    const name = record.slice(0, sep);
+                    const uuid = record.slice(sep + 1);
+                    if (name && uuid && !saved[name]) saved[name] = uuid;
+                }
+                for (const line of lines) {
+                    if (!line.startsWith("N|")) continue;
+                    const f = root.fields(line.slice(2), ":");
+                    if (f.length < 4) continue;
+                    const name = f.slice(3).join(":");
+                    if (!name) continue;
+                    const sec = f[2];
+                    const item = {
+                        ssid: name,
+                        signal: parseInt(f[1]) || 0,
+                        security: !sec || sec === "--" ? "Open network" : sec,
+                        secure: !!sec && sec !== "--",
+                        active: f[0].trim() === "*",
+                        known: saved[name] !== undefined,
+                        uuid: saved[name] ?? ""
+                    };
+                    if (!aps[name] || item.active || (!aps[name].active && item.signal > aps[name].signal))
+                        aps[name] = item;
+                }
+                root.networks = Object.values(aps).sort((a, b) =>
+                    Number(b.active) - Number(a.active) || Number(b.known) - Number(a.known) || b.signal - a.signal);
+            }
+        }
+        stderr: StdioCollector { onStreamFinished: scanProc.stderrText = text.trim() }
+        onExited: (code, status) => {
+            root.scanning = false;
+            if (code !== 0) root.error = stderrText.split("\n").slice(-1)[0] || "Wi-Fi scan failed.";
+        }
     }
 
-    readonly property string trafficDevice: ethConnected ? ethDevice : (activeNetwork ? (wifi?.name ?? "") : "")
-    property real rxRateBps: 0
-    property real txRateBps: 0
-    property real totalRxBytes: 0
-    property real totalTxBytes: 0
-    property double lastSample: 0
-
-    function sample(text) {
-        const line = text.split("\n").find(row => row.split(":")[0].trim() === trafficDevice);
-        if (!line || !monitoring || !trafficDevice)
-            return;
-        const fields = line.slice(line.indexOf(":") + 1).trim().split(/\s+/);
-        const rx = Number(fields[0]), tx = Number(fields[8]);
-        const now = Date.now();
-        const seconds = (now - lastSample) / 1000;
-        rxRateBps = lastSample && seconds > 0 ? Math.max(0, (rx - totalRxBytes) / seconds) : 0;
-        txRateBps = lastSample && seconds > 0 ? Math.max(0, (tx - totalTxBytes) / seconds) : 0;
-        totalRxBytes = rx;
-        totalTxBytes = tx;
-        lastSample = now;
+    Process {
+        id: connectProc
+        property string errorText: ""
+        stderr: StdioCollector { onStreamFinished: connectProc.errorText = text.trim() }
+        onExited: (code, status) => {
+            root.connecting = "";
+            if (code !== 0) root.error = errorText.split("\n").slice(-1)[0] || "Could not connect to the selected network.";
+            root.refresh();
+            root.scan(false);
+        }
     }
 
-    onTrafficDeviceChanged: {
-        lastSample = 0;
-        totalRxBytes = 0;
-        totalTxBytes = 0;
-        rxRateBps = 0;
-        txRateBps = 0;
-        if (monitoring && trafficDevice)
-            counters.reload();
-    }
-
-    FileView {
-        id: counters
-        path: "/proc/net/dev"
-        onLoaded: root.sample(text())
-    }
-
-    Timer {
-        interval: 3000
-        repeat: true
-        running: root.monitoring && !!root.trafficDevice
-        triggeredOnStart: true
-        onRunningChanged: if (!running)
-            root.lastSample = 0
-        onTriggered: counters.reload()
-    }
+    Component.onCompleted: refresh()
 }

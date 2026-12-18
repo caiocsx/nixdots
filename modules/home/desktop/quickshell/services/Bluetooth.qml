@@ -3,236 +3,163 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
-import Quickshell.Bluetooth as Bluez
-import qs.config
 
+// Bluetooth via bluetoothctl: power, paired devices, connect/disconnect.
 Singleton {
     id: root
 
-    readonly property var adapter: Bluez.Bluetooth.defaultAdapter
-    readonly property bool available: !!adapter
-    readonly property int powerState: adapter?.state ?? -1
-    readonly property bool powered: powerState === Bluez.BluetoothAdapterState.Enabled
-    readonly property bool busy: powerDeadline.running || unblock.running || powerState === Bluez.BluetoothAdapterState.Enabling || powerState === Bluez.BluetoothAdapterState.Disabling
-    readonly property bool desiredState: powerDeadline.running ? powerTarget : (powered || powerState === Bluez.BluetoothAdapterState.Enabling)
-    property bool powerTarget: false
+    property bool available: false
+    property bool powered: false
+    property string device: ""        // name of the first connected device
+    property var devices: []          // [{ mac, name, connected, paired }]
+    property string pending: ""       // MAC currently being connected/disconnected
+    property bool busy: false
+    property bool scanning: false
     property string error: ""
-    property bool monitoring: false
-    readonly property bool scanning: !!adapter?.discovering || scanTimer.running
 
-    readonly property var devices: (adapter?.devices.values ?? []).map(d => ({
-                node: d,
-                mac: d.address,
-                name: d.name || d.deviceName || d.address,
-                connected: d.connected,
-                paired: d.paired,
-                battery: d.batteryAvailable ? String(Math.round(d.battery * 100)) : ""
-            })).sort((a, b) => b.connected - a.connected || a.name.localeCompare(b.name))
-    readonly property var pairedDevices: devices.filter(d => d.paired || d.connected)
-    readonly property var nearbyDevices: devices.filter(d => !d.paired && !d.connected)
-    readonly property string device: powered ? devices.find(d => d.connected)?.name ?? "" : ""
-
-    property int powerAttempts: 0
+    function refresh() {
+        if (!statusProc.running && !busy) statusProc.running = true;
+    }
 
     function toggle() {
-        if (!available || busy || pending || pairProc.running)
-            return;
+        if (busy || !available) return;
         error = "";
-        powerTarget = !powered;
-        powerAttempts = 0;
-        powerDeadline.restart();
-        if (powerTarget && powerState === Bluez.BluetoothAdapterState.Blocked) {
-            unblock.running = true;
-        } else if (!powerTarget && scanner) {
-            stopScan();
-            settle.restart();
-        } else {
-            requestPower();
-        }
-    }
-
-    function requestPower() {
-        if (!adapter || !powerDeadline.running || unblock.running || powerAttempts >= 2)
-            return;
-        // Never submit another Powered write while BlueZ is transitioning.
-        const from = powerTarget ? Bluez.BluetoothAdapterState.Disabled : Bluez.BluetoothAdapterState.Enabled;
-        if (powerState !== from)
-            return;
-        powerAttempts++;
-        retry.restart();
-        adapter.enabled = powerTarget;
-    }
-
-    function endPowerRequest(message) {
-        settle.stop();
-        retry.stop();
-        powerDeadline.stop();
-        error = message;
-    }
-
-    onPowerStateChanged: {
-        const state = powerState;
-        const enabled = state === Bluez.BluetoothAdapterState.Enabled;
-        const disabled = state === Bluez.BluetoothAdapterState.Disabled || state === Bluez.BluetoothAdapterState.Blocked;
-        if (powerDeadline.running) {
-            if (powerTarget ? enabled : disabled)
-                endPowerRequest("");
-            else if (!unblock.running && (enabled || state === Bluez.BluetoothAdapterState.Disabled))
-                settle.restart();
-        }
-        if (!enabled)
-            stopScan();
-        else if (monitoring && !powerDeadline.running)
-            Qt.callLater(scan);
-    }
-
-    Process {
-        id: unblock
-        command: [Config.rfkill, "unblock", "bluetooth"]
-        onExited: code => {
-            if (!powerDeadline.running)
-                return;
-            if (code !== 0)
-                root.endPowerRequest("Could not unblock Bluetooth.");
-            else
-                // BlueZ may power up automatically after rfkill releases the adapter.
-                settle.restart();
-        }
-    }
-
-    Timer {
-        id: settle
-        interval: 450
-        onTriggered: root.requestPower()
-    }
-
-    Timer {
-        id: retry
-        interval: 1500
-        onTriggered: root.requestPower()
-    }
-
-    Timer {
-        id: powerDeadline
-        interval: 6000
-        onTriggered: root.endPowerRequest("Could not change Bluetooth power.")
-    }
-
-    property var scanner: null
-
-    function scan() {
-        if (!adapter || !powered || powerDeadline.running || scanning || !monitoring)
-            return;
-        scanTimer.restart();
-        scanner = adapter;
-        scanner.discovering = true;
-    }
-
-    function stopScan() {
-        scanTimer.stop();
-        if (scanner)
-            scanner.discovering = false;
-        scanner = null;
-    }
-
-    Component.onDestruction: stopScan()
-    onAdapterChanged: {
-        stopScan();
-        if (powerDeadline.running)
-            endPowerRequest("Bluetooth adapter changed.");
-        if (pending)
-            finish("Bluetooth adapter changed.");
-        if (adapter && powered && monitoring)
-            scan();
-    }
-    onMonitoringChanged: if (!monitoring)
-        stopScan()
-    Timer {
-        id: scanTimer
-        interval: 8000
-        onTriggered: root.stopScan()
-    }
-
-    property string pending: ""
-    property string pendingAction: ""
-    readonly property var target: devices.find(d => d.mac === pending) ?? null
-    readonly property bool finished: {
-        if (!pending)
-            return false;
-        switch (pendingAction) {
-        case "pair":
-            return !!target?.paired;
-        case "connect":
-            return !!target?.connected;
-        case "disconnect":
-            return !target?.connected;
-        case "forget":
-            return !target || (!target.paired && !target.connected);
-        default:
-            return false;
-        }
-    }
-
-    function finish(message) {
-        actionDeadline.stop();
-        pending = "";
-        pendingAction = "";
-        error = message;
-    }
-
-    onFinishedChanged: if (finished)
-        Qt.callLater(confirmAction)
-
-    function confirmAction() {
-        if (finished)
-            finish("");
+        busy = true;
+        const target = !powered;
+        powered = target;
+        if (!target) device = "";
+        toggleProc.command = target
+            ? ["sh", "-c", "rfkill unblock bluetooth; sleep 0.3; timeout 5 bluetoothctl power on"]
+            : ["timeout", "5", "bluetoothctl", "power", "off"];
+        toggleProc.outputText = "";
+        toggleProc.errorText = "";
+        toggleProc.running = true;
     }
 
     function toggleDevice(d) {
-        act(d, d.connected ? "disconnect" : d.paired ? "connect" : "pair");
-    }
-
-    function forgetDevice(d) {
-        act(d, "forget");
-    }
-
-    function act(d, action) {
-        if (!powered || busy || pending || pairProc.running || !d?.node)
-            return;
+        if (devProc.running || !powered || !d || !/^([0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}$/.test(d.mac)) return;
         error = "";
-        pendingAction = action;
-        actionDeadline.interval = action === "pair" ? 35000 : 20000;
-        actionDeadline.restart();
         pending = d.mac;
-        switch (action) {
-        case "pair":
-            // Keep the existing bluetoothctl / bt-agent pairing path.
-            pairProc.command = [Config.bluetoothctl, "--timeout", "30", "pair", d.mac];
-            pairProc.running = true;
-            break;
-        case "connect":
-            d.node.trusted = true;
-            d.node.connect();
-            break;
-        case "disconnect":
-            d.node.disconnect();
-            break;
-        case "forget":
-            d.node.forget();
-            break;
+        devProc.outputText = "";
+        devProc.errorText = "";
+        devProc.command = d.connected
+            ? ["timeout", "10", "bluetoothctl", "disconnect", d.mac]
+            : d.paired
+                ? ["timeout", "15", "bluetoothctl", "connect", d.mac]
+                : ["sh", "-c", "timeout 15 bluetoothctl pair \"$1\" && timeout 5 bluetoothctl trust \"$1\" && timeout 15 bluetoothctl connect \"$1\"", "sh", d.mac];
+        devProc.running = true;
+    }
+
+    function scan() {
+        if (!powered || scanning) return;
+        error = "";
+        scanning = true;
+        scanProc.errorText = "";
+        scanProc.command = ["sh", "-c",
+            "{ printf 'scan on\\n'; sleep 8; printf 'scan off\\ndevices\\n'; sleep 1; } | timeout 12 bluetoothctl"];
+        scanProc.running = true;
+    }
+
+    readonly property string statusScript: [
+        'echo "$(timeout 3 bluetoothctl show 2>/dev/null | awk \'/Powered:/ {print $2; exit}\')"',
+        'timeout 3 bluetoothctl devices Connected 2>/dev/null | sed -n "s/^Device /C|/p"',
+        '{ timeout 3 bluetoothctl devices Paired 2>/dev/null || timeout 3 bluetoothctl paired-devices 2>/dev/null; } | sed -n "s/^Device /P|/p"'
+    ].join("\n")
+
+    Process {
+        id: statusProc
+        command: ["sh", "-c", root.statusScript]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const lines = text.split("\n");
+                const state = (lines[0] ?? "").trim();
+                root.available = state === "yes" || state === "no";
+                root.powered = state === "yes";
+
+                const map = {};
+                const connected = {};
+                for (const l of lines) {
+                    if (!l.startsWith("C|") && !l.startsWith("P|")) continue;
+                    const rest = l.slice(2);
+                    const mac = rest.split(" ")[0];
+                    const name = rest.slice(mac.length + 1) || mac;
+                    if (l.startsWith("C|")) connected[mac] = true;
+                    map[mac] = { mac: mac, name: name, connected: false, paired: l.startsWith("P|") };
+                }
+                for (const d of root.devices)
+                    if (!d.paired && !d.connected && !map[d.mac]) map[d.mac] = d;
+                for (const mac in connected) if (map[mac]) map[mac].connected = true;
+
+                root.devices = Object.values(map).sort((a, b) =>
+                    (b.connected - a.connected) || a.name.localeCompare(b.name));
+                const first = root.devices.find(d => d.connected);
+                root.device = root.powered && first ? first.name : "";
+            }
         }
     }
 
     Process {
-        id: pairProc
-        onExited: code => {
-            if (code !== 0 && root.pendingAction === "pair")
-                root.finish("Pairing failed. Check pairing mode and bt-agent.");
+        id: toggleProc
+        property string outputText: ""
+        property string errorText: ""
+        stdout: StdioCollector { onStreamFinished: toggleProc.outputText = text.trim() }
+        stderr: StdioCollector { onStreamFinished: toggleProc.errorText = text.trim() }
+        onExited: (code, status) => {
+            root.busy = false;
+            const details = toggleProc.errorText || toggleProc.outputText;
+            if (code !== 0 || /failed|error|not available/i.test(details))
+                root.error = details.split("\n").filter(Boolean).pop()
+                    || "Could not change Bluetooth power state.";
+            root.refresh();
         }
     }
 
-    Timer {
-        id: actionDeadline
-        onTriggered: root.finish("Bluetooth action timed out: " + root.pendingAction)
+    Process {
+        id: devProc
+        property string outputText: ""
+        property string errorText: ""
+        stdout: StdioCollector { onStreamFinished: devProc.outputText = text.trim() }
+        stderr: StdioCollector { onStreamFinished: devProc.errorText = text.trim() }
+        onExited: (code, status) => {
+            root.pending = "";
+            const details = (devProc.errorText || devProc.outputText).split("\n").filter(Boolean).pop() ?? "";
+            if (code !== 0 || /failed|error|not available/i.test(details))
+                root.error = details || "Device action failed. Check that the device is in pairing mode and nearby.";
+            root.refresh();
+        }
     }
+
+    Process {
+        id: scanProc
+        property string errorText: ""
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const found = {};
+                for (const d of root.devices) found[d.mac] = d;
+                const lines = text.split("\n");
+                for (const line of lines) {
+                    const match = line.match(/^Device\s+(([0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2})\s+(.+)$/);
+                    if (!match) continue;
+                    const previous = found[match[1]];
+                    found[match[1]] = {
+                        mac: match[1], name: match[3],
+                        connected: previous?.connected ?? false,
+                        paired: previous?.paired ?? false
+                    };
+                }
+                root.devices = Object.values(found).sort((a, b) =>
+                    (b.connected - a.connected) || (b.paired - a.paired) || a.name.localeCompare(b.name));
+            }
+        }
+        stderr: StdioCollector { onStreamFinished: scanProc.errorText = text.trim() }
+        onExited: (code, status) => {
+            root.scanning = false;
+            if (root.devices.length === 0 && scanProc.errorText)
+                root.error = scanProc.errorText.split("\n").filter(Boolean).pop();
+            else if (code !== 0 && root.devices.length === 0)
+                root.error = scanProc.errorText || "Bluetooth scan failed. Check that the adapter is available.";
+        }
+    }
+
+    Component.onCompleted: refresh()
 }

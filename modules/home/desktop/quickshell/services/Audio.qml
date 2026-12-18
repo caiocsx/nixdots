@@ -1,51 +1,119 @@
 pragma Singleton
 
+import QtQuick
 import Quickshell
-import Quickshell.Services.Pipewire
+import Quickshell.Io
 
+// Audio via wpctl (PipeWire/WirePlumber): volume & mute for speaker and mic,
+// list of outputs/inputs, select the default device.
 Singleton {
     id: root
 
-    readonly property var sink: Pipewire.defaultAudioSink
-    readonly property var source: Pipewire.defaultAudioSource
-    readonly property real volume: Math.min(1, sink?.audio?.volume ?? 0)
-    readonly property bool muted: sink?.audio?.muted ?? false
-    readonly property real micVolume: Math.min(1, source?.audio?.volume ?? 0)
-    readonly property bool micMuted: source?.audio?.muted ?? false
-    readonly property bool hasMic: !!source?.audio
+    readonly property string sink: "@DEFAULT_AUDIO_SINK@"
+    readonly property string source: "@DEFAULT_AUDIO_SOURCE@"
 
-    PwObjectTracker {
-        objects: [root.sink, root.source].filter(Boolean)
+    property real volume: 0
+    property bool muted: false
+    property real micVolume: 0
+    property bool micMuted: false
+    property bool hasMic: false
+
+    property var sinks: []       // [{ id, name, isDefault }]
+    property var sources: []
+
+    property real pending: -1
+    property real micPending: -1
+
+    function refresh() {
+        if (!statusProc.running && !setProc.running && !micProc.running) statusProc.running = true;
     }
 
-    readonly property var devices: Pipewire.nodes.values.filter(node => !node.isStream && node.audio)
-    readonly property var sinks: devices.filter(node => node.isSink)
-    readonly property var sources: devices.filter(node => !node.isSink)
-
-    function setVolume(value) {
-        if (sink?.audio)
-            sink.audio.volume = Math.max(0, Math.min(1, value));
+    function setVolume(v) {
+        volume = Math.max(0, Math.min(1, v));
+        pending = volume;
+        if (!setProc.running) flush();
+    }
+    function flush() {
+        if (pending < 0) return;
+        setProc.command = ["wpctl", "set-volume", "-l", "1.0", sink, pending.toFixed(2)];
+        pending = -1;
+        setProc.running = true;
     }
 
-    function setMicVolume(value) {
-        if (source?.audio)
-            source.audio.volume = Math.max(0, Math.min(1, value));
+    function setMicVolume(v) {
+        micVolume = Math.max(0, Math.min(1, v));
+        micPending = micVolume;
+        if (!micProc.running) flushMic();
+    }
+    function flushMic() {
+        if (micPending < 0) return;
+        micProc.command = ["wpctl", "set-volume", "-l", "1.0", source, micPending.toFixed(2)];
+        micPending = -1;
+        micProc.running = true;
     }
 
     function toggleMute() {
-        if (sink?.audio)
-            sink.audio.muted = !sink.audio.muted;
+        muted = !muted;
+        Quickshell.execDetached(["wpctl", "set-mute", sink, "toggle"]);
     }
-
     function toggleMicMute() {
-        if (source?.audio)
-            source.audio.muted = !source.audio.muted;
+        micMuted = !micMuted;
+        Quickshell.execDetached(["wpctl", "set-mute", source, "toggle"]);
     }
 
-    function setDefault(node, isSink) {
-        if (isSink)
-            Pipewire.preferredDefaultAudioSink = node;
-        else
-            Pipewire.preferredDefaultAudioSource = node;
+    function setDefault(dev, isSink) {
+        Quickshell.execDetached(["wpctl", "set-default", String(dev.id)]);
+        const mark = list => list.map(d => Object.assign({}, d, { isDefault: d.id === dev.id }));
+        if (isSink) sinks = mark(sinks); else sources = mark(sources);
     }
+
+    function parseDevice(line) {
+        const clean = line.replace(/[│├└─]/g, " ");
+        const m = clean.match(/^\s*(\*)?\s*(\d+)\.\s+(.+?)\s*(\[vol:[^\]]*\])?\s*$/);
+        return m ? { id: parseInt(m[2]), name: m[3], isDefault: m[1] === "*" } : null;
+    }
+
+    readonly property string statusScript: [
+        'echo "$(wpctl get-volume @DEFAULT_AUDIO_SINK@ 2>/dev/null)"',
+        'echo "$(wpctl get-volume @DEFAULT_AUDIO_SOURCE@ 2>/dev/null)"',
+        'wpctl status 2>/dev/null | awk \'/^[A-Za-z]/ {a = ($1 == "Audio")}',
+        '  a && /Sinks:/ {m = "S"; next}',
+        '  a && /Sources:/ {m = "R"; next}',
+        '  a && /(Devices|Filters|Streams):/ {m = ""; next}',
+        '  a && m != "" && /[0-9]+\\./ {print m "|" $0}\''
+    ].join("\n")
+
+    Process {
+        id: statusProc
+        command: ["sh", "-c", root.statusScript]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const l = text.split("\n");
+
+                const v = (l[0] ?? "").match(/Volume:\s*([\d.]+)/);
+                if (v) root.volume = Math.min(1, parseFloat(v[1]));
+                root.muted = (l[0] ?? "").includes("[MUTED]");
+
+                const mv = (l[1] ?? "").match(/Volume:\s*([\d.]+)/);
+                root.hasMic = !!mv;
+                if (mv) root.micVolume = Math.min(1, parseFloat(mv[1]));
+                root.micMuted = (l[1] ?? "").includes("[MUTED]");
+
+                const s = [], r = [];
+                for (const line of l.slice(2)) {
+                    const d = root.parseDevice(line.slice(2));
+                    if (!d) continue;
+                    if (line.startsWith("S|")) s.push(d);
+                    else if (line.startsWith("R|")) r.push(d);
+                }
+                root.sinks = s;
+                root.sources = r;
+            }
+        }
+    }
+
+    Process { id: setProc; onExited: root.flush() }
+    Process { id: micProc; onExited: root.flushMic() }
+
+    Component.onCompleted: refresh()
 }

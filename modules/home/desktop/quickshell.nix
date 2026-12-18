@@ -6,23 +6,46 @@
   ...
 }:
 let
-  statusScript =
-    name:
-    pkgs.writeShellScript "quickshell-${name}" ''
-      export LC_ALL=C
-      export PATH=${
-        lib.makeBinPath (
-          with pkgs;
-          [
-            coreutils
-            gawk
-            gnused
-          ]
-        )
-      }:$PATH
-      ${builtins.readFile (./scripts/quickshell + "/${name}.sh")}
+  weatherScript = pkgs.writeShellApplication {
+    name = "quickshell-weather";
+    runtimeInputs = with pkgs; [
+      coreutils
+      curl
+      jq
+    ];
+    text = ''
+      LAT="''${1:-}"
+      LON="''${2:-}"
+      CITY="''${3:-}"
+      CACHE="''${4:-$HOME/.cache/quickshell/weather.json}"
+      TMP="$CACHE.tmp"
+      mkdir -p "$(dirname "$CACHE")"
+
+      if [ -z "$LAT" ] || [ -z "$LON" ]; then
+        loc=$(curl -fsSL --max-time 10 https://ipinfo.io/json) || {
+          echo "weather: failed to detect location" >&2
+          exit 1
+        }
+        LAT=$(printf '%s' "$loc" | jq -r '.loc' | cut -d, -f1)
+        LON=$(printf '%s' "$loc" | jq -r '.loc' | cut -d, -f2)
+        if [ -z "$CITY" ]; then
+          CITY=$(printf '%s' "$loc" | jq -r '.city // ""')
+        fi
+      fi
+
+      URL="https://api.open-meteo.com/v1/forecast?latitude=$LAT&longitude=$LON&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=5"
+
+      if curl -fsSL --max-time 20 "$URL" | jq --arg city "$CITY" '. + { city: $city }' > "$TMP" 2>/dev/null \
+        && jq -e '.current.temperature_2m' "$TMP" >/dev/null 2>&1; then
+        mv "$TMP" "$CACHE"
+        exit 0
+      fi
+
+      rm -f "$TMP"
+      echo "weather: failed to fetch weather data" >&2
+      exit 1
     '';
-  weatherScript = import ./scripts/quickshell/weather.nix { inherit pkgs; };
+  };
 
   quickshellConfig = pkgs.runCommand "quickshell-config" { } ''
     mkdir -p "$out/config"
@@ -50,11 +73,6 @@ let
     var borderWidth = ${toString theme.borders.width}
     var brightnessAvailable = ${lib.boolToString (osConfig.networking.hostName == "hyperion")}
     var batteryAvailable = ${lib.boolToString (osConfig.networking.hostName == "hyperion")}
-    var powerProfilesEnabled = ${lib.boolToString osConfig.services.power-profiles-daemon.enable}
-    var rfkill = "${lib.getExe' pkgs.util-linux "rfkill"}"
-    var bluetoothctl = "${lib.getExe' pkgs.bluez "bluetoothctl"}"
-    var systemStatsScript = "${statusScript "system-stats"}"
-    var gpuStatusScript = "${statusScript "gpu-status"}"
     var weatherScript = "${lib.getExe weatherScript}"
     EOF
   '';
@@ -62,8 +80,11 @@ in
 {
   programs.quickshell = {
     enable = true;
-    systemd.enable = true;
     activeConfig = "default";
     configs.default = quickshellConfig;
+
+    # Keep the current Waybar session as the default while the new shell is
+    # tested. Start this config manually with `qs -c default` for now.
+    systemd.enable = false;
   };
 }

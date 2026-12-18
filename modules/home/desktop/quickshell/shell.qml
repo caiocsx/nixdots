@@ -1,54 +1,25 @@
-//@ pragma UseQApplication
-//@ pragma Env QT_IM_MODULE=compose
-
 import QtQuick
 import Quickshell
-import qs.ipc
-import qs.state
+import Quickshell.Io
+import qs.bar
 import qs.services
-import qs.modules.controlcenter
-import qs.modules.popups
-import qs.modules.bar
-import qs.modules.notifications
 
 ShellRoot {
     Bar {}
-    NotificationPopups {}
-    BarIpc {}
-    ControlCenterIpc {}
-    NotificationsIpc {}
 
     Loader {
-        active: PopupState.open || PopupState.closing
-        sourceComponent: PopupHost {
-            target: PopupState.target
-            barWindow: target.QsWindow.window
+        active: BarPopup.open || BarPopup.closing
+        sourceComponent: ModulePopup {
+            barWindow: BarPopup.barWindow
+            target: BarPopup.target
         }
     }
 
-    Loader {
-        active: ShellState.controlCenterOpen || ShellState.controlCenterClosing
-        sourceComponent: ControlCenter {
-            target: ShellState.controlCenterTarget
-            barWindow: target.QsWindow.window
-            open: ShellState.controlCenterOpen
-            onDismissed: ShellState.dismissControlCenter()
-        }
-    }
+    IpcHandler {
+        target: "bar"
 
-    Binding {
-        target: Network
-        property: "monitoring"
-        value: PopupState.open && PopupState.kind === "network"
-    }
-    Binding {
-        target: Bluetooth
-        property: "monitoring"
-        value: PopupState.open && PopupState.kind === "bluetooth"
-    }
-    Binding {
-        target: Notifications
-        property: "centerOpen"
-        value: ShellState.controlCenterOpen && ShellState.controlCenterTab === "notifications"
+        function toggle(): void { BarState.shown = !BarState.shown; }
+        function show(): void { BarState.shown = true; }
+        function hide(): void { BarState.shown = false; }
     }
 }
