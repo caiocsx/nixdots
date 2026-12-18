@@ -1,10 +1,11 @@
-// A single bar module, selected by name from the layout ("clock", "workspaces:kanji", ...).
+// A single bar module, selected by name from the layout spec.
 
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Wayland
 import qs.config
+import qs.state
 import qs.services
 
 Item {
@@ -18,22 +19,22 @@ Item {
     readonly property string kind: spec.split(":")[0]
     readonly property string arg: spec.split(":")[1] ?? ""
 
-    readonly property var comps: ({
-        workspaces: workspacesC,
-        window: windowC,
-        clock: clockC,
-        date: dateC,
-        datetime: datetimeC,
-        launcher: launcherC,
-        power: powerC,
-        network: networkC,
-        bluetooth: bluetoothC,
-        volume: volumeC,
-        brightness: brightnessC,
-        battery: batteryC,
-        notification: notificationC,
-        tray: trayC,
-        clipboard: clipboardC
+    readonly property var components: ({
+        workspaces: workspacesComponent,
+        window: windowComponent,
+        clock: clockComponent,
+        date: dateComponent,
+        datetime: dateTimeComponent,
+        launcher: launcherComponent,
+        power: powerComponent,
+        network: networkComponent,
+        bluetooth: bluetoothComponent,
+        volume: volumeComponent,
+        brightness: brightnessComponent,
+        battery: batteryComponent,
+        notification: notificationComponent,
+        tray: trayComponent,
+        clipboard: clipboardComponent
     })
 
     visible: ({
@@ -49,61 +50,47 @@ Item {
         id: frame
         anchors.fill: parent
         implicitWidth: loader.implicitWidth
-        implicitHeight: root.layout.height - 6
+        implicitHeight: loader.implicitHeight
 
         Loader {
             id: loader
-            anchors.centerIn: parent
-            sourceComponent: root.comps[root.kind] ?? unknownC
+            anchors.verticalCenter: parent.verticalCenter
+            sourceComponent: root.components[root.kind] ?? fallbackComponent
         }
     }
 
-    // ── Components ───────────────────────────────────────────────────
-
     Component {
-        id: workspacesC
+        id: workspacesComponent
         Workspaces {
             monitor: root.monitor
         }
     }
 
     Component {
-        id: windowC
-        Text {
+        id: windowComponent
+        BarItem {
             id: windowLabel
-            width: Math.min(implicitWidth, 320)
-            text: {
-                const t = ToplevelManager.activeToplevel;
-                if (!t) return "";
-                if (root.arg !== "app") return t.title;
-                const id = (t.appId || "").split(".").pop();
-                return id.charAt(0).toUpperCase() + id.slice(1);
-            }
-            color: Theme.subtext
-            font.family: Theme.font
-            font.pixelSize: Theme.fontSize - 2
-            elide: Text.ElideRight
+            property var activeToplevel: ToplevelManager.activeToplevel
+            property bool isActive: activeToplevel?.activated ?? false
+            readonly property string title: (isActive && activeToplevel?.title) ? String(activeToplevel.title) : ""
 
-            MouseArea {
-                anchors.fill: parent
-                cursorShape: Qt.PointingHandCursor
-                onClicked: BarPopup.toggle("window", windowLabel, root.window)
-            }
+            visible: title !== ""
+            icon: Icons.overview
+            label: title
+            onClicked: PopupState.toggle("window", windowLabel, root.window)
         }
     }
 
     Component {
-        id: clockC
+        id: clockComponent
         ClockItem {
             barWindow: root.window
-            format: "HH:mm:ss"
-            altFormat: "HH:mm - MMMM dd, yyyy"
-            labelColor: Theme.text
+            allowAlternate: false
         }
     }
 
     Component {
-        id: dateC
+        id: dateComponent
         ClockItem {
             barWindow: root.window
             format: "ddd dd MMM"
@@ -112,35 +99,33 @@ Item {
     }
 
     Component {
-        id: datetimeC
+        id: dateTimeComponent
         ClockItem {
             barWindow: root.window
-            format: "ddd dd MMM   HH:mm"
+            format: "ddd dd MMM  HH:mm"
             allowAlternate: false
-            labelColor: Theme.text
         }
     }
 
     Component {
-        id: launcherC
+        id: launcherComponent
         BarItem {
-            icon: Icons.nixos
-            onClicked: Quickshell.execDetached(["vicinae", "vicinae://toggle"])
-            onRightClicked: Quickshell.execDetached(["vicinae", "vicinae://launch/power"])
+            icon: Icons.search
+            onClicked: Quickshell.execDetached(["vicinae", "toggle"])
         }
     }
 
     Component {
-        id: powerC
+        id: powerComponent
         BarItem {
-            icon: String.fromCodePoint(0xF0425)
+            icon: Icons.power
             iconColor: Theme.danger
             onClicked: Quickshell.execDetached(["vicinae", "vicinae://launch/power"])
         }
     }
 
     Component {
-        id: networkC
+        id: networkComponent
         BarItem {
             id: networkItem
             icon: Network.ethConnected
@@ -149,51 +134,46 @@ Item {
                     ? Icons.wifiStrength[Math.min(4, Math.floor(Network.wifiSignal / 20))]
                     : (!Network.hasWifi && Network.ethDevice !== "" ? Icons.ethernet : Icons.wifiOff)
             dimmed: !Network.online
-            onClicked: BarPopup.toggle("network", networkItem, root.window)
+            onClicked: PopupState.toggle("network", networkItem, root.window)
             onMiddleClicked: if (Network.hasWifi) Network.toggle()
         }
     }
 
     Component {
-        id: bluetoothC
+        id: bluetoothComponent
         BarItem {
             id: bluetoothItem
             icon: !Bluetooth.powered
                 ? Icons.bluetoothOff
                 : Bluetooth.device !== "" ? Icons.bluetoothOn : Icons.bluetooth
             dimmed: !Bluetooth.powered
-            onClicked: BarPopup.toggle("bluetooth", bluetoothItem, root.window)
+            onClicked: PopupState.toggle("bluetooth", bluetoothItem, root.window)
             onMiddleClicked: Bluetooth.toggle()
         }
     }
 
     Component {
-        id: volumeC
+        id: volumeComponent
         BarItem {
             id: volumeItem
             icon: Icons.volumeForLevel(Audio.volume, Audio.muted)
-            dimmed: Audio.muted
-            onClicked: BarPopup.toggle("volume", volumeItem, root.window)
-            onRightClicked: Audio.toggleMute()
-            onMiddleClicked: if (Audio.hasMic) Audio.toggleMicMute()
-            onScrolled: d => Audio.setVolume(Audio.volume + (d > 0 ? 0.05 : -0.05))
+            onClicked: PopupState.toggle("volume", volumeItem, root.window)
+            onMiddleClicked: Audio.toggleMute()
         }
     }
 
     Component {
-        id: brightnessC
+        id: brightnessComponent
         BarItem {
             id: brightnessItem
             visible: Config.brightnessAvailable && Brightness.available
             icon: Icons.brightness
-            label: Math.round(Brightness.value * 100) + "%"
-            onClicked: BarPopup.toggle("brightness", brightnessItem, root.window)
-            onScrolled: d => Brightness.setValue(Brightness.value + (d > 0 ? 0.05 : -0.05))
+            onClicked: PopupState.toggle("brightness", brightnessItem, root.window)
         }
     }
 
     Component {
-        id: batteryC
+        id: batteryComponent
         BarItem {
             id: batteryItem
             visible: Config.batteryAvailable && Battery.available
@@ -205,12 +185,12 @@ Item {
                 : Battery.percent <= 10 && !Battery.charging ? Theme.danger
                 : Battery.percent <= 20 && !Battery.charging ? Theme.warning
                 : Theme.text
-            onClicked: BarPopup.toggle("battery", batteryItem, root.window)
+            onClicked: PopupState.toggle("battery", batteryItem, root.window)
         }
     }
 
     Component {
-        id: notificationC
+        id: notificationComponent
         BarItem {
             id: notificationItem
             icon: ({
@@ -226,14 +206,14 @@ Item {
             label: Notifications.count > 0 ? String(Notifications.count) : ""
             iconColor: Notifications.count > 0 && !Notifications.dnd ? Theme.accent : Theme.text
             dimmed: Notifications.dnd
-            onClicked: BarState.toggleCalendar(root.window, notificationItem, "notifications")
+            onClicked: ShellState.toggleHub(root.window, notificationItem, "notifications")
             onRightClicked: Notifications.toggleDnd()
             onMiddleClicked: Notifications.clearAll()
         }
     }
 
     Component {
-        id: clipboardC
+        id: clipboardComponent
         BarItem {
             icon: Icons.clipboard
             onClicked: Quickshell.execDetached(["vicinae", "vicinae://launch/clipboard/history"])
@@ -241,14 +221,13 @@ Item {
     }
 
     Component {
-        id: trayC
+        id: trayComponent
         RowLayout {
             id: trayRoot
             property bool expanded: false
             readonly property bool hasItems: tray.hasItems
             spacing: trayRoot.expanded && tray.hasItems ? 4 : 0
 
-            // Collapse automatically when the tray becomes empty.
             onHasItemsChanged: if (!hasItems) expanded = false
 
             BarItem {
@@ -258,15 +237,14 @@ Item {
             }
 
             Item {
-                id: trayItems
                 clip: true
                 visible: opacity > 0
                 opacity: trayRoot.expanded && trayRoot.hasItems ? 1 : 0
                 implicitWidth: trayRoot.expanded && trayRoot.hasItems ? tray.implicitWidth : 0
                 implicitHeight: tray.implicitHeight
 
-                Behavior on implicitWidth { NumberAnimation { duration: 220; easing.type: Easing.InOutCubic } }
-                Behavior on opacity { NumberAnimation { duration: 180; easing.type: Easing.InOutCubic } }
+                Behavior on implicitWidth { NumberAnimation { duration: Theme.animSlide; easing.type: Easing.InOutCubic } }
+                Behavior on opacity { NumberAnimation { duration: Theme.animSlow; easing.type: Easing.InOutCubic } }
 
                 Tray {
                     id: tray
@@ -279,7 +257,14 @@ Item {
     }
 
     Component {
-        id: unknownC
-        BarText { text: "?" + root.spec; color: Theme.danger }
+        id: fallbackComponent
+        Text {
+            text: "?" + root.spec
+            color: Theme.danger
+            font.family: Theme.font
+            font.pixelSize: Theme.fontSize - 1
+            leftPadding: 6
+            rightPadding: 6
+        }
     }
 }

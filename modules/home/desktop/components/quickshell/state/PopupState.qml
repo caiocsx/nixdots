@@ -3,7 +3,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 
-// State for the compact click popups opened from bar modules.
+// State for compact click popups opened from bar modules.
 Singleton {
     id: root
 
@@ -24,10 +24,10 @@ Singleton {
 
     function toggle(kind, target, barWindow) {
         if (root.open && root.kind === kind) {
-            root.close();
+            close();
             return;
         }
-        root.show(kind, target, barWindow);
+        show(kind, target, barWindow);
     }
 
     function close() {

@@ -3,35 +3,37 @@
 import QtQuick
 import Quickshell
 import Quickshell.Io
-import qs.bar
-import qs.services
+import qs.state
+import qs.modules.bar
+import qs.modules.centerhub
+import qs.popups
 
 ShellRoot {
     Bar {}
 
     Loader {
-        active: BarPopup.open || BarPopup.closing
-        sourceComponent: ModulePopup {
-            barWindow: BarPopup.barWindow
-            target: BarPopup.target
+        active: PopupState.open || PopupState.closing
+        sourceComponent: PopupHost {
+            barWindow: PopupState.barWindow
+            target: PopupState.target
         }
     }
 
     Loader {
-        active: BarState.calendarOpen || BarState.calendarClosing
-        sourceComponent: CalendarPopup {
-            barWindow: BarState.calendarWindow
-            target: BarState.calendarTarget
-            open: BarState.calendarOpen
-            onDismissed: BarState.dismissCalendar()
+        active: ShellState.hubOpen || ShellState.hubClosing
+        sourceComponent: CenterHub {
+            barWindow: ShellState.hubWindow
+            target: ShellState.hubTarget
+            open: ShellState.hubOpen
+            onDismissed: ShellState.dismissHub()
         }
     }
 
     IpcHandler {
         target: "bar"
 
-        function toggle(): void { BarState.shown = !BarState.shown; }
-        function show(): void { BarState.shown = true; }
-        function hide(): void { BarState.shown = false; }
+        function toggle(): void { ShellState.shown = !ShellState.shown; }
+        function show(): void { ShellState.shown = true; }
+        function hide(): void { ShellState.shown = false; }
     }
 }
