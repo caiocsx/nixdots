@@ -16,7 +16,6 @@ RowLayout {
 
     Repeater {
         id: repeater
-
         model: SystemTray.items
 
         MouseArea {
@@ -30,9 +29,9 @@ RowLayout {
 
             function openMenu() {
                 if (!modelData.hasMenu) return;
-                const p = item.mapToItem(null, 0, 0);
-                menu.anchor.rect.x = p.x;
-                menu.anchor.rect.y = p.y;
+                const point = item.mapToItem(null, 0, 0);
+                menu.anchor.rect.x = point.x;
+                menu.anchor.rect.y = point.y;
                 menu.anchor.rect.width = item.width;
                 menu.anchor.rect.height = item.height + Theme.popupGap;
                 menu.open();

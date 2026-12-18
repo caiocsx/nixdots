@@ -1,0 +1,36 @@
+import QtQuick
+import QtQuick.Layouts
+import Quickshell
+import Quickshell.Wayland
+import Quickshell.Hyprland
+import qs.config
+import qs.state
+import qs.services
+import qs.components
+
+ColumnLayout {
+        spacing: 8
+
+    ListRow {
+        icon: Icons.overview
+        title: ToplevelManager.activeToplevel?.title || "No active window"
+        sub: ToplevelManager.activeToplevel?.appId || ""
+        active: true
+        interactive: false
+    }
+
+    RowLayout {
+        Layout.fillWidth: true
+        spacing: 8
+        TextButton { text: "Float"; onClicked: Hyprland.dispatch(Hyprland.usingLua ? "hl.dsp.window.float({ action = 'toggle' })" : "togglefloating") }
+        TextButton { text: "Fullscreen"; onClicked: Hyprland.dispatch(Hyprland.usingLua ? "hl.dsp.window.fullscreen()" : "fullscreen") }
+        TextButton {
+            text: Icons.close + " Close"
+            primary: true
+            onClicked: {
+                Hyprland.dispatch(Hyprland.usingLua ? "hl.dsp.window.close()" : "closewindow");
+                PopupState.close();
+            }
+        }
+    }
+}

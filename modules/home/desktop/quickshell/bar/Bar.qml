@@ -5,15 +5,16 @@ import Quickshell
 import Quickshell.Wayland
 import qs.config
 import qs.services
+import qs.state
 
 Scope {
     id: root
 
-    readonly property var lay: BarState.layout
+    readonly property var layoutConfig: ShellState.layout
     readonly property var activeModules: [
-        ...(lay.left ?? []),
-        ...(lay.center ?? []),
-        ...(lay.right ?? [])
+        ...(layoutConfig.left ?? []),
+        ...(layoutConfig.center ?? []),
+        ...(layoutConfig.right ?? [])
     ]
 
     function hasModule(name) {
@@ -23,7 +24,7 @@ Scope {
     Timer {
         interval: 3000
         repeat: true
-        running: BarState.shown
+        running: ShellState.shown
         triggeredOnStart: true
         onTriggered: {
             if (root.hasModule("volume")) Audio.refresh();
@@ -42,9 +43,9 @@ Scope {
             required property var modelData
 
             screen: modelData
-            visible: BarState.shown
+            visible: ShellState.shown
             anchors { top: true; left: true; right: true }
-            implicitHeight: root.lay.height
+            implicitHeight: root.layoutConfig.height
             color: "transparent"
             WlrLayershell.namespace: "quickshell-bar"
 
@@ -52,28 +53,28 @@ Scope {
                 anchors.left: parent.left
                 anchors.leftMargin: 6
                 anchors.verticalCenter: parent.verticalCenter
-                specs: root.lay.left
+                specs: root.layoutConfig.left
                 monitor: win.modelData
                 window: win
-                layout: root.lay
+                layout: root.layoutConfig
             }
 
             Section {
                 anchors.centerIn: parent
-                specs: root.lay.center
+                specs: root.layoutConfig.center
                 monitor: win.modelData
                 window: win
-                layout: root.lay
+                layout: root.layoutConfig
             }
 
             Section {
                 anchors.right: parent.right
                 anchors.rightMargin: 6
                 anchors.verticalCenter: parent.verticalCenter
-                specs: root.lay.right
+                specs: root.layoutConfig.right
                 monitor: win.modelData
                 window: win
-                layout: root.lay
+                layout: root.layoutConfig
             }
         }
     }

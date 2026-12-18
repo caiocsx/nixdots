@@ -4,6 +4,7 @@ import QtQuick
 import QtQuick.Layouts
 import Quickshell
 import qs.config
+import qs.state
 import qs.services
 import qs.components
 
@@ -15,7 +16,7 @@ PopupWindow {
 
     signal dismissed()
     property bool open: false
-    readonly property string tab: BarState.hubTab
+    readonly property string tab: ShellState.hubTab
 
     readonly property bool hovered: hover.hovered
 
@@ -119,10 +120,10 @@ PopupWindow {
         border.color: Theme.border
         clip: true
         opacity: popup.open ? 1 : 0
-        Behavior on opacity { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
+        Behavior on opacity { NumberAnimation { duration: Theme.animNormal; easing.type: Easing.OutCubic } }
         transform: Translate {
             y: popup.open ? 0 : -8
-            Behavior on y { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+            Behavior on y { NumberAnimation { duration: Theme.animSlow; easing.type: Easing.OutCubic } }
         }
 
         HoverHandler { id: hover }
@@ -193,7 +194,7 @@ PopupWindow {
                                 anchors.fill: parent
                                 hoverEnabled: true
                                 cursorShape: Qt.PointingHandCursor
-                                onClicked: BarState.hubTab = modelData.id
+                                onClicked: ShellState.openHubTab(modelData.id, popup.barWindow, popup.target)
                             }
                         }
                     }
@@ -551,7 +552,7 @@ PopupWindow {
                             text: "btop"
                             onClicked: {
                                 Quickshell.execDetached(["kitty", "-e", "btop"]);
-                                BarState.dismissCalendar();
+                                ShellState.dismissHub();
                             }
                         }
                     }

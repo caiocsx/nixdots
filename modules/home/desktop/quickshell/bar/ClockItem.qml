@@ -2,6 +2,7 @@
 
 import QtQuick
 import qs.config
+import qs.state
 
 BarItem {
     id: root
@@ -13,8 +14,8 @@ BarItem {
     property bool alternate: false
 
     tabular: true
-    label: Qt.formatDateTime(BarState.clock.date, alternate ? altFormat : format)
+    label: Qt.formatDateTime(ShellState.clock.date, alternate ? altFormat : format)
 
-    onClicked: BarState.toggleCalendar(root.barWindow, root, "overview")
+    onClicked: ShellState.toggleHub(root.barWindow, root, "overview")
     onRightClicked: if (allowAlternate) alternate = !alternate
 }
