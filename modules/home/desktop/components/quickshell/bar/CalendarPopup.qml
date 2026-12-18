@@ -1,11 +1,11 @@
-// Month calendar popup with current weather and a 5-day forecast.
+// Center hub popup: Overview (weather+calendar), System, Notifications.
 
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
-import Quickshell.Hyprland
 import qs.config
 import qs.services
+import qs.components
 
 PopupWindow {
     id: popup
@@ -15,6 +15,7 @@ PopupWindow {
 
     signal dismissed()
     property bool open: false
+    readonly property string tab: BarState.hubTab
 
     readonly property bool hovered: hover.hovered
 
@@ -78,26 +79,37 @@ PopupWindow {
         anchor.rect.y = Math.round(p.y + Theme.popupGap);
     }
 
+    function refreshTab() {
+        if (tab === "overview") {
+            if (Config.weatherEnabled && !Weather.available) Weather.refresh();
+        } else if (tab === "system") {
+            SystemStats.refresh();
+            PowerProfile.refresh();
+            GpuStatus.refresh();
+            Battery.refresh();
+        }
+    }
+
     anchor.window: barWindow
     readonly property bool showWeather: Config.weatherEnabled && Weather.available
 
-    implicitWidth: Math.min(340, Math.max(1, barWindow.width - Theme.popupGap * 2))
-    implicitHeight: body.implicitHeight + 24
+    implicitWidth: Math.min(380, Math.max(1, barWindow.width - Theme.popupGap * 2))
+    implicitHeight: Math.min(620, body.implicitHeight + 24)
     color: "transparent"
 
-    visible: popup.open || calendarSurface.opacity > 0
+    // Let the compositor dismiss the xdg popup on outside interaction instead of
+    // relying on a focus grab (which was not reliably cleared for this popup).
+    grabFocus: true
+    visible: true
+
+    onVisibleChanged: if (!popup.visible && popup.open) popup.dismissed()
 
     onOpenChanged: if (popup.open) {
         resetMonth();
         place();
-        if (Config.weatherEnabled && !Weather.available) Weather.refresh();
+        refreshTab();
     }
-
-    HyprlandFocusGrab {
-        windows: [popup]
-        active: popup.open && popup.visible
-        onCleared: popup.dismissed()
-    }
+    onTabChanged: if (popup.open) refreshTab()
 
     Rectangle {
         id: calendarSurface
@@ -105,6 +117,7 @@ PopupWindow {
         radius: Theme.radius
         color: Theme.bg
         border.color: Theme.border
+        clip: true
         opacity: popup.open ? 1 : 0
         Behavior on opacity { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
         transform: Translate {
@@ -115,91 +128,156 @@ PopupWindow {
         HoverHandler { id: hover }
 
         WheelHandler {
+            enabled: popup.tab === "overview"
             onWheel: event => popup.shift(event.angleDelta.y > 0 ? -1 : 1)
         }
 
-        ColumnLayout {
-            id: body
+        Flickable {
+            id: flick
             anchors.fill: parent
-            anchors.margins: 14
-            spacing: 12
+            anchors.margins: 12
+            clip: true
+            flickableDirection: Flickable.VerticalFlick
+            boundsBehavior: Flickable.StopAtBounds
+            contentWidth: width
+            contentHeight: body.implicitHeight
 
-            RowLayout {
-                Layout.fillWidth: true
-                visible: popup.showWeather
+            ColumnLayout {
+                id: body
+                width: parent.width
                 spacing: 12
 
-                Text {
-                    text: Weather.icon
-                    color: Theme.accent
-                    font.family: Theme.iconFont
-                    font.pixelSize: 42
-                    opacity: Weather.loading ? 0.5 : 1
-                    MouseArea {
-                        anchors.fill: parent
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: Weather.refresh()
+                // ── Tabs ─────────────────────────────────────────────
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 4
+
+                    Repeater {
+                        model: [
+                            { id: "overview", icon: Icons.overview },
+                            { id: "system", icon: Icons.cpu },
+                            { id: "notifications", icon: Icons.bell }
+                        ]
+
+                        Rectangle {
+                            required property var modelData
+                            readonly property bool active: popup.tab === modelData.id
+                            Layout.fillWidth: true
+                            implicitHeight: 32
+                            radius: Theme.radiusSmall
+                            color: tabMouse.containsMouse || active ? Theme.surface : "transparent"
+                            border.width: 1
+                            border.color: active ? Theme.border : "transparent"
+
+                            Text {
+                                anchors.centerIn: parent
+                                text: modelData.icon
+                                color: active ? Theme.text : Theme.muted
+                                font.family: Theme.iconFont
+                                font.pixelSize: Theme.iconSize - 2
+                            }
+
+                            Rectangle {
+                                anchors.left: parent.left
+                                anchors.right: parent.right
+                                anchors.bottom: parent.bottom
+                                anchors.leftMargin: 10
+                                anchors.rightMargin: 10
+                                height: 2
+                                radius: 1
+                                color: active ? Theme.accent : "transparent"
+                            }
+
+                            MouseArea {
+                                id: tabMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: BarState.hubTab = modelData.id
+                            }
+                        }
                     }
                 }
 
+                Rectangle {
+                    Layout.fillWidth: true
+                    height: 1
+                    color: Theme.border
+                }
+
+                // ── Overview tab ─────────────────────────────────────
                 ColumnLayout {
                     Layout.fillWidth: true
-                    spacing: 2
+                    spacing: 12
+                    visible: popup.tab === "overview"
 
                     RowLayout {
-                        spacing: 8
+                        Layout.fillWidth: true
+                        visible: popup.showWeather
+                        spacing: 12
+
                         Text {
-                            text: Math.round(Weather.temp) + "°"
-                            color: Theme.text
-                            font.family: Theme.font
-                            font.pixelSize: 30
-                            font.bold: true
-                        }
-                        ColumnLayout {
-                            spacing: 0
-                            Text {
-                                text: Weather.description
-                                color: Theme.text
-                                font.family: Theme.font
-                                font.pixelSize: Theme.fontSize - 1
+                            text: Weather.icon
+                            color: Theme.accent
+                            font.family: Theme.iconFont
+                            font.pixelSize: 42
+                            opacity: Weather.loading ? 0.5 : 1
+                            MouseArea {
+                                anchors.fill: parent
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: Weather.refresh()
                             }
+                        }
+
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            spacing: 2
+
+                            RowLayout {
+                                spacing: 8
+                                Text {
+                                    text: Math.round(Weather.temp) + "°"
+                                    color: Theme.text
+                                    font.family: Theme.font
+                                    font.pixelSize: 30
+                                    font.bold: true
+                                }
+                                ColumnLayout {
+                                    spacing: 0
+                                    Text {
+                                        text: Weather.description
+                                        color: Theme.text
+                                        font.family: Theme.font
+                                        font.pixelSize: Theme.fontSize - 1
+                                    }
+                                    Text {
+                                        text: Weather.loading ? "updating…" : Weather.city
+                                        color: Theme.muted
+                                        font.family: Theme.font
+                                        font.pixelSize: 12
+                                        elide: Text.ElideRight
+                                        Layout.maximumWidth: 170
+                                    }
+                                }
+                            }
+
                             Text {
-                                text: Weather.loading ? "updating…" : Weather.city
-                                color: Theme.muted
+                                text: "feels " + Math.round(Weather.feels) + "°   ·   "
+                                      + Weather.humidity + "%   ·   " + Math.round(Weather.wind) + " km/h"
+                                color: Theme.subtext
                                 font.family: Theme.font
                                 font.pixelSize: 12
                                 elide: Text.ElideRight
-                                Layout.maximumWidth: 150
                             }
                         }
                     }
 
-                    Text {
-                        text: "feels " + Math.round(Weather.feels) + "°   ·   "
-                              + Weather.humidity + "%   ·   " + Math.round(Weather.wind) + " km/h"
-                        color: Theme.subtext
-                        font.family: Theme.font
-                        font.pixelSize: 12
-                        elide: Text.ElideRight
+                    Rectangle {
+                        Layout.fillWidth: true
+                        implicitHeight: 1
+                        color: Theme.border
+                        visible: popup.showWeather
                     }
-                }
-            }
-
-            Rectangle {
-                Layout.fillWidth: true
-                implicitHeight: 1
-                color: Theme.border
-                visible: popup.showWeather
-            }
-
-            RowLayout {
-                Layout.fillWidth: true
-                spacing: 12
-
-                ColumnLayout {
-                    Layout.fillWidth: true
-                    Layout.maximumWidth: 440
-                    spacing: 12
 
                     RowLayout {
                         Layout.fillWidth: true
@@ -212,20 +290,8 @@ PopupWindow {
                             color: prevMouse.containsMouse ? Theme.surface : "transparent"
                             border.width: 1
                             border.color: prevMouse.containsMouse ? Theme.border : "transparent"
-                            Text {
-                                anchors.centerIn: parent
-                                text: "‹"
-                                color: Theme.text
-                                font.family: Theme.font
-                                font.pixelSize: 22
-                            }
-                            MouseArea {
-                                id: prevMouse
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: popup.shift(-1)
-                            }
+                            Text { anchors.centerIn: parent; text: "‹"; color: Theme.text; font.family: Theme.font; font.pixelSize: 22 }
+                            MouseArea { id: prevMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: popup.shift(-1) }
                         }
 
                         Text {
@@ -245,21 +311,8 @@ PopupWindow {
                             color: todayMouse.containsMouse ? Theme.surface : "transparent"
                             border.width: 1
                             border.color: todayMouse.containsMouse ? Theme.border : "transparent"
-                            Text {
-                                anchors.centerIn: parent
-                                text: "Today"
-                                color: Theme.accent
-                                font.family: Theme.font
-                                font.pixelSize: 11
-                                font.bold: true
-                            }
-                            MouseArea {
-                                id: todayMouse
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: popup.resetMonth()
-                            }
+                            Text { anchors.centerIn: parent; text: "Today"; color: Theme.accent; font.family: Theme.font; font.pixelSize: 11; font.bold: true }
+                            MouseArea { id: todayMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: popup.resetMonth() }
                         }
 
                         Rectangle {
@@ -269,20 +322,8 @@ PopupWindow {
                             color: nextMouse.containsMouse ? Theme.surface : "transparent"
                             border.width: 1
                             border.color: nextMouse.containsMouse ? Theme.border : "transparent"
-                            Text {
-                                anchors.centerIn: parent
-                                text: "›"
-                                color: Theme.text
-                                font.family: Theme.font
-                                font.pixelSize: 22
-                            }
-                            MouseArea {
-                                id: nextMouse
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: popup.shift(1)
-                            }
+                            Text { anchors.centerIn: parent; text: "›"; color: Theme.text; font.family: Theme.font; font.pixelSize: 22 }
+                            MouseArea { id: nextMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: popup.shift(1) }
                         }
                     }
 
@@ -354,74 +395,203 @@ PopupWindow {
                         font.family: Theme.font
                         font.pixelSize: 12
                     }
-                }
-            }
 
-            Rectangle {
-                Layout.fillWidth: true
-                implicitHeight: 1
-                color: Theme.border
-                visible: popup.showWeather
-            }
-
-            RowLayout {
-                Layout.fillWidth: true
-                visible: popup.showWeather
-                spacing: 8
-
-                Repeater {
-                    model: Weather.daily
-                    ColumnLayout {
-                        required property var modelData
-                        required property int index
+                    Rectangle {
                         Layout.fillWidth: true
-                        spacing: 4
+                        implicitHeight: 1
+                        color: Theme.border
+                        visible: popup.showWeather
+                    }
 
-                        Rectangle {
-                            Layout.fillWidth: true
-                            Layout.preferredHeight: 2
-                            radius: 0
-                            color: index === 0 ? Theme.accent : Theme.surface2
-                        }
+                    RowLayout {
+                        Layout.fillWidth: true
+                        visible: popup.showWeather
+                        spacing: 8
 
-                        Text {
-                            Layout.alignment: Qt.AlignHCenter
-                            text: index === 0 ? "Today" : popup.shortDays[modelData.date.getDay()]
-                            color: index === 0 ? Theme.text : Theme.muted
-                            font.family: Theme.font
-                            font.pixelSize: 11
-                            font.bold: index === 0
-                        }
-                        Text {
-                            Layout.alignment: Qt.AlignHCenter
-                            text: Weather.iconFor(modelData.code, true)
-                            color: Theme.accent
-                            font.family: Theme.iconFont
-                            font.pixelSize: 21
-                        }
-                        Text {
-                            Layout.alignment: Qt.AlignHCenter
-                            text: Math.round(modelData.max) + "°"
-                            color: Theme.text
-                            font.family: Theme.font
-                            font.pixelSize: Theme.fontSize - 2
-                        }
-                        Text {
-                            Layout.alignment: Qt.AlignHCenter
-                            text: Math.round(modelData.min) + "°"
-                            color: Theme.muted
-                            font.family: Theme.font
-                            font.pixelSize: 12
-                        }
-                        Text {
-                            Layout.alignment: Qt.AlignHCenter
-                            visible: modelData.rain >= 30
-                            text: modelData.rain + "%"
-                            color: Theme.rose
-                            font.family: Theme.font
-                            font.pixelSize: 11
+                        Repeater {
+                            model: Weather.daily
+                            ColumnLayout {
+                                required property var modelData
+                                required property int index
+                                Layout.fillWidth: true
+                                spacing: 4
+
+                                Rectangle {
+                                    Layout.fillWidth: true
+                                    Layout.preferredHeight: 2
+                                    radius: 0
+                                    color: index === 0 ? Theme.accent : Theme.surface2
+                                }
+
+                                Text { Layout.alignment: Qt.AlignHCenter; text: index === 0 ? "Today" : popup.shortDays[modelData.date.getDay()]; color: index === 0 ? Theme.text : Theme.muted; font.family: Theme.font; font.pixelSize: 11; font.bold: index === 0 }
+                                Text { Layout.alignment: Qt.AlignHCenter; text: Weather.iconFor(modelData.code, true); color: Theme.accent; font.family: Theme.iconFont; font.pixelSize: 21 }
+                                Text { Layout.alignment: Qt.AlignHCenter; text: Math.round(modelData.max) + "°"; color: Theme.text; font.family: Theme.font; font.pixelSize: Theme.fontSize - 2 }
+                                Text { Layout.alignment: Qt.AlignHCenter; text: Math.round(modelData.min) + "°"; color: Theme.muted; font.family: Theme.font; font.pixelSize: 12 }
+                                Text { Layout.alignment: Qt.AlignHCenter; visible: modelData.rain >= 30; text: modelData.rain + "%"; color: Theme.rose; font.family: Theme.font; font.pixelSize: 11 }
+                            }
                         }
                     }
+                }
+
+                // ── System tab ───────────────────────────────────────
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: 8
+                    visible: popup.tab === "system"
+
+                    Rectangle {
+                        Layout.fillWidth: true
+                        implicitHeight: cpuCol.implicitHeight + 16
+                        radius: Theme.radiusSmall
+                        color: Theme.surface
+                        border.width: 1
+                        border.color: Theme.border
+                        ColumnLayout {
+                            id: cpuCol
+                            anchors.fill: parent
+                            anchors.margins: 10
+                            spacing: 6
+                            RowLayout {
+                                Layout.fillWidth: true
+                                Text { text: Icons.cpu; color: Theme.accent; font.family: Theme.iconFont; font.pixelSize: Theme.iconSize }
+                                Text { Layout.fillWidth: true; text: "CPU"; color: Theme.text; font.family: Theme.font; font.pixelSize: Theme.fontSize }
+                                Text { text: Math.round(SystemStats.cpu * 100) + "%"; color: Theme.text; font.family: Theme.font; font.pixelSize: Theme.fontSize - 1 }
+                            }
+                            Rectangle {
+                                Layout.fillWidth: true
+                                height: 3
+                                radius: 0
+                                color: Theme.border
+                                Rectangle { width: parent.width * Math.min(1, SystemStats.cpu); height: parent.height; radius: 0; color: SystemStats.cpu > 0.8 ? Theme.rose : Theme.accent; Behavior on width { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } } }
+                            }
+                            Text { text: SystemStats.temp > 0 ? "Temperature: " + SystemStats.temp + " °C" : "Temperature: n/a"; color: Theme.subtext; font.family: Theme.font; font.pixelSize: 12 }
+                        }
+                    }
+
+                    Rectangle {
+                        Layout.fillWidth: true
+                        implicitHeight: ramCol.implicitHeight + 16
+                        radius: Theme.radiusSmall
+                        color: Theme.surface
+                        border.width: 1
+                        border.color: Theme.border
+                        ColumnLayout {
+                            id: ramCol
+                            anchors.fill: parent
+                            anchors.margins: 10
+                            spacing: 6
+                            RowLayout {
+                                Layout.fillWidth: true
+                                Text { text: Icons.memory; color: Theme.accent; font.family: Theme.iconFont; font.pixelSize: Theme.iconSize }
+                                Text { Layout.fillWidth: true; text: "RAM"; color: Theme.text; font.family: Theme.font; font.pixelSize: Theme.fontSize }
+                                Text { text: Math.round(SystemStats.mem * 100) + "%"; color: Theme.text; font.family: Theme.font; font.pixelSize: Theme.fontSize - 1 }
+                            }
+                            Rectangle {
+                                Layout.fillWidth: true
+                                height: 3
+                                radius: 0
+                                color: Theme.border
+                                Rectangle { width: parent.width * Math.min(1, SystemStats.mem); height: parent.height; radius: 0; color: SystemStats.mem > 0.85 ? Theme.rose : Theme.accent; Behavior on width { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } } }
+                            }
+                            Text { text: SystemStats.formatKiB(SystemStats.memUsed) + " / " + SystemStats.formatKiB(SystemStats.memTotal); color: Theme.subtext; font.family: Theme.font; font.pixelSize: 12 }
+                        }
+                    }
+
+                    Rectangle {
+                        Layout.fillWidth: true
+                        implicitHeight: gpuCol.implicitHeight + 16
+                        radius: Theme.radiusSmall
+                        color: Theme.surface
+                        border.width: 1
+                        border.color: Theme.border
+                        ColumnLayout {
+                            id: gpuCol
+                            anchors.fill: parent
+                            anchors.margins: 10
+                            spacing: 6
+                            RowLayout {
+                                Layout.fillWidth: true
+                                Text { text: Icons.cpu; color: Theme.accent; font.family: Theme.iconFont; font.pixelSize: Theme.iconSize }
+                                Text { Layout.fillWidth: true; text: "GPU"; color: Theme.text; font.family: Theme.font; font.pixelSize: Theme.fontSize }
+                                Text { text: GpuStatus.available ? GpuStatus.utilization + "%" : "n/a"; color: Theme.text; font.family: Theme.font; font.pixelSize: Theme.fontSize - 1 }
+                            }
+                            Rectangle {
+                                Layout.fillWidth: true
+                                height: 3
+                                radius: 0
+                                color: Theme.border
+                                Rectangle { width: parent.width * Math.min(1, GpuStatus.utilization / 100); height: parent.height; radius: 0; color: GpuStatus.running ? Theme.accent : Theme.muted; Behavior on width { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } } }
+                            }
+                            Text { text: GpuStatus.summary; color: Theme.subtext; font.family: Theme.font; font.pixelSize: 12; elide: Text.ElideRight; Layout.fillWidth: true }
+                        }
+                    }
+
+                    Rectangle { Layout.fillWidth: true; height: 1; color: Theme.border }
+
+                    Text { visible: !PowerProfile.available; text: "Power profile service unavailable"; color: Theme.muted; font.family: Theme.font; font.pixelSize: Theme.fontSize - 2 }
+
+                    Repeater {
+                        model: PowerProfile.profiles
+                        ListRow {
+                            icon: modelData === "performance" ? Icons.speed
+                                : modelData === "power-saver" ? Icons.leaf : Icons.balance
+                            title: PowerProfile.pretty(modelData)
+                            active: modelData === PowerProfile.current
+                            busy: PowerProfile.applying
+                            onClicked: PowerProfile.set(modelData)
+                        }
+                    }
+
+                    Text { visible: PowerProfile.error !== ""; text: PowerProfile.error; color: Theme.danger; font.family: Theme.font; font.pixelSize: Theme.fontSize - 2 }
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Item { Layout.fillWidth: true }
+                        TextButton {
+                            text: "btop"
+                            onClicked: {
+                                Quickshell.execDetached(["kitty", "-e", "btop"]);
+                                BarState.dismissCalendar();
+                            }
+                        }
+                    }
+                }
+
+                // ── Notifications tab ────────────────────────────────
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: 10
+                    visible: popup.tab === "notifications"
+
+                    Item { Layout.fillWidth: true; implicitHeight: 16 }
+
+                    Text {
+                        Layout.alignment: Qt.AlignHCenter
+                        text: Icons.bellOutline
+                        color: Theme.muted
+                        font.family: Theme.iconFont
+                        font.pixelSize: 36
+                        opacity: 0.6
+                    }
+                    Text {
+                        Layout.fillWidth: true
+                        horizontalAlignment: Text.AlignHCenter
+                        text: "No notifications"
+                        color: Theme.muted
+                        font.family: Theme.font
+                        font.pixelSize: Theme.fontSize
+                    }
+                    Text {
+                        Layout.fillWidth: true
+                        horizontalAlignment: Text.AlignHCenter
+                        text: "swaync handles notifications for now."
+                        color: Theme.muted
+                        font.family: Theme.font
+                        font.pixelSize: 12
+                        opacity: 0.8
+                        wrapMode: Text.Wrap
+                    }
+                    Item { Layout.fillWidth: true; implicitHeight: 16 }
                 }
             }
         }
