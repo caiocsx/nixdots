@@ -180,13 +180,13 @@ in
 
       # --- Notifications ---
       (bind "SUPER + A" "Notifications: Toggle notification center" (
-        dsp.exec "swaync-client --toggle-panel --skip-wait"
+        dsp.exec "qs -c default ipc call notifications toggle"
       ))
       (bind "SUPER + SHIFT + A" "Notifications: Dismiss all notifications" (
-        dsp.exec "swaync-client --close-all --skip-wait"
+        dsp.exec "qs -c default ipc call notifications clear"
       ))
       (bind "SUPER + CTRL + A" "Notifications: Toggle do not disturb" (
-        dsp.exec "swaync-client --toggle-dnd --skip-wait"
+        dsp.exec "qs -c default ipc call notifications dnd"
       ))
 
       # --- Wallpaper ---

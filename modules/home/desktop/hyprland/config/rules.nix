@@ -102,13 +102,12 @@
         blur_popups = true;
       }
       {
-        name = "blur-swaync";
+        name = "blur-quickshell-notifications";
         match = {
-          namespace = "^(swaync-control-center|swaync-notification-window)$";
+          namespace = "^(quickshell-notifications)$";
         };
         blur = true;
         ignore_alpha = 0.1;
-        animation = "slide left";
       }
       {
         name = "blur-vicinae";

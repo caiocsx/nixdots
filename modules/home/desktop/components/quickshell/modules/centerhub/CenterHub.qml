@@ -26,6 +26,8 @@ PopupWindow {
     property date selectedDate: today
     property bool showDay: false
 
+    property int notifTick: 0
+
     readonly property var dayNames: ["MO", "TU", "WE", "TH", "FR", "SA", "SU"]
     readonly property var monthNames: ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
     readonly property var shortDays: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
@@ -96,21 +98,32 @@ PopupWindow {
     implicitHeight: Math.min(620, body.implicitHeight + 24)
     color: "transparent"
 
-    // Let the compositor dismiss the xdg popup on outside interaction instead of
-    // relying on a focus grab (which was not reliably cleared for this popup).
     grabFocus: true
     visible: true
 
     onVisibleChanged: if (!popup.visible && popup.open)
         popup.dismissed()
 
-    onOpenChanged: if (popup.open) {
-        resetMonth();
-        place();
-        refreshTab();
+    onOpenChanged: {
+        if (popup.open) {
+            resetMonth();
+            place();
+            refreshTab();
+        }
+        Notifications.centerOpen = popup.open && popup.tab === "notifications";
     }
-    onTabChanged: if (popup.open)
-        refreshTab()
+    onTabChanged: {
+        if (popup.open)
+            refreshTab();
+        Notifications.centerOpen = popup.open && popup.tab === "notifications";
+    }
+
+    Timer {
+        interval: 30000
+        repeat: true
+        running: popup.open && popup.tab === "notifications"
+        onTriggered: popup.notifTick++
+    }
 
     Rectangle {
         id: calendarSurface
@@ -160,7 +173,6 @@ PopupWindow {
                 width: parent.width
                 spacing: 12
 
-                // ── Tabs ─────────────────────────────────────────────
                 RowLayout {
                     Layout.fillWidth: true
                     spacing: 4
@@ -197,6 +209,18 @@ PopupWindow {
                                 color: active ? Theme.text : Theme.muted
                                 font.family: Theme.iconFont
                                 font.pixelSize: Theme.iconSize - 2
+                            }
+
+                            Rectangle {
+                                visible: modelData.id === "notifications" && Notifications.count > 0 && !active
+                                width: 6
+                                height: 6
+                                radius: 3
+                                color: Theme.accent
+                                anchors.top: parent.top
+                                anchors.right: parent.right
+                                anchors.topMargin: 6
+                                anchors.rightMargin: 8
                             }
 
                             Rectangle {
@@ -764,40 +788,129 @@ PopupWindow {
                     spacing: 10
                     visible: popup.tab === "notifications"
 
-                    Item {
+                    RowLayout {
                         Layout.fillWidth: true
-                        implicitHeight: 16
+                        spacing: 8
+
+                        Text {
+                            Layout.fillWidth: true
+                            text: "NOTIFICATIONS"
+                            color: Theme.muted
+                            font.family: Theme.font
+                            font.pixelSize: 10
+                            font.letterSpacing: 1.2
+                        }
+
+                        TextButton {
+                            text: Notifications.dnd ? "DND On" : "DND Off"
+                            primary: Notifications.dnd
+                            onClicked: Notifications.toggleDnd()
+                        }
+
+                        TextButton {
+                            text: "Clear all"
+                            enabled: Notifications.count > 0
+                            onClicked: Notifications.clearAll()
+                        }
                     }
 
-                    Text {
-                        Layout.alignment: Qt.AlignHCenter
-                        text: Icons.bellOutline
-                        color: Theme.muted
-                        font.family: Theme.iconFont
-                        font.pixelSize: 36
-                        opacity: 0.6
-                    }
-                    Text {
+                    ColumnLayout {
                         Layout.fillWidth: true
-                        horizontalAlignment: Text.AlignHCenter
-                        text: "No notifications"
-                        color: Theme.muted
-                        font.family: Theme.font
-                        font.pixelSize: Theme.fontSize
+                        spacing: 24
+                        visible: Notifications.count === 0
+
+                        Item {
+                            Layout.fillWidth: true
+                            implicitHeight: 24
+                        }
+
+                        Text {
+                            Layout.alignment: Qt.AlignHCenter
+                            text: Icons.bellOutline
+                            color: Theme.muted
+                            font.family: Theme.iconFont
+                            font.pixelSize: 34
+                            opacity: 0.6
+                        }
+
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            spacing: 4
+                            Text {
+                                Layout.fillWidth: true
+                                horizontalAlignment: Text.AlignHCenter
+                                text: "No notifications"
+                                color: Theme.text
+                                font.family: Theme.font
+                                font.pixelSize: Theme.fontSize
+                                font.bold: true
+                            }
+                            Text {
+                                Layout.fillWidth: true
+                                horizontalAlignment: Text.AlignHCenter
+                                text: Notifications.dnd ? "Do not disturb is on." : "You're all caught up."
+                                color: Theme.muted
+                                font.family: Theme.font
+                                font.pixelSize: 12
+                                wrapMode: Text.Wrap
+                            }
+                        }
+
+                        Item {
+                            Layout.fillWidth: true
+                            implicitHeight: 24
+                        }
                     }
-                    Text {
-                        Layout.fillWidth: true
-                        horizontalAlignment: Text.AlignHCenter
-                        text: "swaync handles notifications for now."
-                        color: Theme.muted
-                        font.family: Theme.font
-                        font.pixelSize: 12
-                        opacity: 0.8
-                        wrapMode: Text.Wrap
-                    }
-                    Item {
-                        Layout.fillWidth: true
-                        implicitHeight: 16
+
+                    Repeater {
+                        model: Notifications.groups
+
+                        ColumnLayout {
+                            id: group
+                            required property var modelData
+                            Layout.fillWidth: true
+                            spacing: 8
+
+                            RowLayout {
+                                Layout.fillWidth: true
+                                spacing: 8
+
+                                Text {
+                                    Layout.fillWidth: true
+                                    text: group.modelData.app
+                                    color: Theme.text
+                                    font.family: Theme.font
+                                    font.pixelSize: Theme.fontSize - 1
+                                    font.bold: true
+                                    elide: Text.ElideRight
+                                }
+
+                                Text {
+                                    visible: group.modelData.items.length > 1
+                                    text: String(group.modelData.items.length)
+                                    color: Theme.muted
+                                    font.family: Theme.font
+                                    font.pixelSize: 10
+                                }
+
+                                TextButton {
+                                    text: "Clear"
+                                    onClicked: group.modelData.items.slice().forEach(n => Notifications.dismiss(n))
+                                }
+                            }
+
+                            Repeater {
+                                model: group.modelData.items
+
+                                NotifCard {
+                                    required property var modelData
+                                    Layout.fillWidth: true
+                                    compact: true
+                                    notif: modelData
+                                    refreshTick: popup.notifTick
+                                }
+                            }
+                        }
                     }
                 }
             }
