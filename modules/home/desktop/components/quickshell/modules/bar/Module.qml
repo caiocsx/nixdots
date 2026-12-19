@@ -200,6 +200,13 @@ Item {
             onClicked: ShellState.toggleHub(root.window, notificationItem, "notifications")
             onRightClicked: Notifications.toggleDnd()
             onMiddleClicked: Notifications.clearAll()
+
+            Component.onCompleted: {
+                if (!ShellState.hubWindow)
+                    ShellState.hubWindow = root.window;
+                if (!ShellState.hubTarget)
+                    ShellState.hubTarget = notificationItem;
+            }
         }
     }
 
