@@ -10,7 +10,7 @@ Rectangle {
     property bool primary: false
     property bool sharp: false
 
-    signal clicked()
+    signal clicked
 
     implicitWidth: label.implicitWidth + 24
     implicitHeight: 28
@@ -18,7 +18,11 @@ Rectangle {
     color: primary ? Theme.accent : (mouse.containsMouse ? Theme.surface2 : "transparent")
     border.color: primary ? Theme.accent : Theme.border
     opacity: enabled ? 1 : 0.4
-    Behavior on color { ColorAnimation { duration: Theme.animFast } }
+    Behavior on color {
+        ColorAnimation {
+            duration: Theme.animFast
+        }
+    }
 
     Text {
         id: label

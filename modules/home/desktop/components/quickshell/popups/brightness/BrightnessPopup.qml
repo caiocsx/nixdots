@@ -11,9 +11,11 @@ ColumnLayout {
     }
 
     ValueSlider {
-        from: 1; to: 100
+        from: 1
+        to: 100
         value: Math.round(Brightness.value * 100)
-        label: "Brightness"; suffix: "%"
+        label: "Brightness"
+        suffix: "%"
         onMoved: v => Brightness.setValue(v / 100)
     }
 }

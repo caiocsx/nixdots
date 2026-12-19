@@ -22,17 +22,11 @@ Singleton {
             available = false;
             return;
         }
-        if (!proc.running) proc.running = true;
+        if (!proc.running)
+            proc.running = true;
     }
 
-    readonly property string script: [
-        'b=$(ls -d /sys/class/power_supply/BAT* 2>/dev/null | head -n1)',
-        '[ -z "$b" ] && { echo none; exit 0; }',
-        'echo "$(cat "$b/capacity" 2>/dev/null)"',
-        'echo "$(cat "$b/status" 2>/dev/null)"',
-        'echo "$(cat "$b/power_now" 2>/dev/null)"',
-        'echo "$(upower -i "$(upower -e 2>/dev/null | grep -m1 BAT)" 2>/dev/null | awk -F": *" \'/time to (empty|full)/ {print $2; exit}\')"'
-    ].join("\n")
+    readonly property string script: ['b=$(ls -d /sys/class/power_supply/BAT* 2>/dev/null | head -n1)', '[ -z "$b" ] && { echo none; exit 0; }', 'echo "$(cat "$b/capacity" 2>/dev/null)"', 'echo "$(cat "$b/status" 2>/dev/null)"', 'echo "$(cat "$b/power_now" 2>/dev/null)"', 'echo "$(upower -i "$(upower -e 2>/dev/null | grep -m1 BAT)" 2>/dev/null | awk -F": *" \'/time to (empty|full)/ {print $2; exit}\')"'].join("\n")
 
     Process {
         id: proc
@@ -41,7 +35,8 @@ Singleton {
             onStreamFinished: {
                 const l = text.split("\n");
                 root.available = Config.batteryAvailable && l[0] !== "none" && l[0] !== "";
-                if (!root.available) return;
+                if (!root.available)
+                    return;
                 root.percent = parseInt(l[0]) || 0;
                 root.status = l[1] ?? "";
                 root.watts = (parseInt(l[2]) || 0) / 1e6;

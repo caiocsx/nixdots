@@ -31,9 +31,21 @@ ColumnLayout {
         interactive: false
     }
 
-    Text { Layout.fillWidth: true; text: "Power draw: " + Battery.watts.toFixed(1) + " W"; color: Theme.subtext; font.family: Theme.font; font.pixelSize: Theme.fontSize - 2 }
+    Text {
+        Layout.fillWidth: true
+        text: "Power draw: " + Battery.watts.toFixed(1) + " W"
+        color: Theme.subtext
+        font.family: Theme.font
+        font.pixelSize: Theme.fontSize - 2
+    }
 
-    Text { visible: !PowerProfile.available; text: "Power profile service unavailable"; color: Theme.muted; font.family: Theme.font; font.pixelSize: Theme.fontSize - 2 }
+    Text {
+        visible: !PowerProfile.available
+        text: "Power profile service unavailable"
+        color: Theme.muted
+        font.family: Theme.font
+        font.pixelSize: Theme.fontSize - 2
+    }
 
     Repeater {
         model: PowerProfile.profiles
@@ -46,5 +58,11 @@ ColumnLayout {
         }
     }
 
-    Text { visible: PowerProfile.error !== ""; text: PowerProfile.error; color: Theme.danger; font.family: Theme.font; font.pixelSize: Theme.fontSize - 2 }
+    Text {
+        visible: PowerProfile.error !== ""
+        text: PowerProfile.error
+        color: Theme.danger
+        font.family: Theme.font
+        font.pixelSize: Theme.fontSize - 2
+    }
 }

@@ -17,13 +17,17 @@ Rectangle {
 
     default property alias extra: extraCol.data
 
-    signal clicked()
+    signal clicked
 
     Layout.fillWidth: true
     implicitHeight: col.implicitHeight + 16
     radius: Theme.radiusSmall
     color: active || (interactive && mouse.containsMouse) ? Theme.surface : "transparent"
-    Behavior on color { ColorAnimation { duration: Theme.animFast } }
+    Behavior on color {
+        ColorAnimation {
+            duration: Theme.animFast
+        }
+    }
 
     MouseArea {
         id: mouse
@@ -70,9 +74,16 @@ Rectangle {
                 SequentialAnimation on opacity {
                     running: root.busy
                     loops: Animation.Infinite
-                    onRunningChanged: if (!running) iconPulse.opacity = 1
-                    NumberAnimation { to: 0.3; duration: 400 }
-                    NumberAnimation { to: 1; duration: 400 }
+                    onRunningChanged: if (!running)
+                        iconPulse.opacity = 1
+                    NumberAnimation {
+                        to: 0.3
+                        duration: 400
+                    }
+                    NumberAnimation {
+                        to: 1
+                        duration: 400
+                    }
                 }
             }
 

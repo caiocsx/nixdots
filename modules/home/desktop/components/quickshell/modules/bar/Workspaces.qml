@@ -19,9 +19,11 @@ Item {
 
     readonly property var ids: {
         const s = new Set();
-        for (let i = 1; i <= persistent; i++) s.add(i);
+        for (let i = 1; i <= persistent; i++)
+            s.add(i);
         for (const w of existing) {
-            if (w.monitor?.name === monitor.name) s.add(w.id);
+            if (w.monitor?.name === monitor.name)
+                s.add(w.id);
         }
         return Array.from(s).sort((a, b) => a - b);
     }
@@ -46,12 +48,19 @@ Item {
                 implicitWidth: current ? 24 : 8
                 implicitHeight: 8
                 radius: 0
-                color: current ? Theme.accent
-                    : occupied ? Theme.text
-                    : Theme.withAlpha(Theme.muted, 0.35)
+                color: current ? Theme.accent : occupied ? Theme.text : Theme.withAlpha(Theme.muted, 0.35)
 
-                Behavior on implicitWidth { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
-                Behavior on color { ColorAnimation { duration: 120 } }
+                Behavior on implicitWidth {
+                    NumberAnimation {
+                        duration: 150
+                        easing.type: Easing.OutCubic
+                    }
+                }
+                Behavior on color {
+                    ColorAnimation {
+                        duration: 120
+                    }
+                }
 
                 MouseArea {
                     id: mouse
@@ -61,17 +70,9 @@ Item {
                     cursorShape: Qt.PointingHandCursor
                     onClicked: event => {
                         if (event.button === Qt.RightButton) {
-                            Hyprland.dispatch(
-                                Hyprland.usingLua
-                                    ? "hl.plugin.hyprexpo.expo('toggle')"
-                                    : "hyprexpo:expo toggle"
-                            );
+                            Hyprland.dispatch(Hyprland.usingLua ? "hl.plugin.hyprexpo.expo('toggle')" : "hyprexpo:expo toggle");
                         } else {
-                            Hyprland.dispatch(
-                                Hyprland.usingLua
-                                    ? "hl.dsp.focus({ workspace = " + ws.modelData + " })"
-                                    : "workspace " + ws.modelData
-                            );
+                            Hyprland.dispatch(Hyprland.usingLua ? "hl.dsp.focus({ workspace = " + ws.modelData + " })" : "workspace " + ws.modelData);
                         }
                     }
                 }
@@ -80,12 +81,6 @@ Item {
     }
 
     WheelHandler {
-        onWheel: event => Hyprland.dispatch(
-            Hyprland.usingLua
-                ? (event.angleDelta.y > 0
-                    ? "hl.dsp.focus({ workspace = 'm-1' })"
-                    : "hl.dsp.focus({ workspace = 'm+1' })")
-                : (event.angleDelta.y > 0 ? "workspace e-1" : "workspace e+1")
-        )
+        onWheel: event => Hyprland.dispatch(Hyprland.usingLua ? (event.angleDelta.y > 0 ? "hl.dsp.focus({ workspace = 'm-1' })" : "hl.dsp.focus({ workspace = 'm+1' })") : (event.angleDelta.y > 0 ? "workspace e-1" : "workspace e+1"))
     }
 }

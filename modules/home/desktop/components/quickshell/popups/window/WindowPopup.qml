@@ -9,7 +9,7 @@ import qs.services
 import qs.components
 
 ColumnLayout {
-        spacing: 8
+    spacing: 8
 
     ListRow {
         icon: Icons.overview
@@ -22,8 +22,14 @@ ColumnLayout {
     RowLayout {
         Layout.fillWidth: true
         spacing: 8
-        TextButton { text: "Float"; onClicked: Hyprland.dispatch(Hyprland.usingLua ? "hl.dsp.window.float({ action = 'toggle' })" : "togglefloating") }
-        TextButton { text: "Fullscreen"; onClicked: Hyprland.dispatch(Hyprland.usingLua ? "hl.dsp.window.fullscreen()" : "fullscreen") }
+        TextButton {
+            text: "Float"
+            onClicked: Hyprland.dispatch(Hyprland.usingLua ? "hl.dsp.window.float({ action = 'toggle' })" : "togglefloating")
+        }
+        TextButton {
+            text: "Fullscreen"
+            onClicked: Hyprland.dispatch(Hyprland.usingLua ? "hl.dsp.window.fullscreen()" : "fullscreen")
+        }
         TextButton {
             text: Icons.close + " Close"
             primary: true

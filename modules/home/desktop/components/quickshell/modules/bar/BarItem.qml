@@ -14,9 +14,9 @@ Rectangle {
     property bool dimmed: false
     property bool tabular: false
 
-    signal clicked()
-    signal rightClicked()
-    signal middleClicked()
+    signal clicked
+    signal rightClicked
+    signal middleClicked
     signal scrolled(int delta)
 
     implicitWidth: row.implicitWidth + 16
@@ -44,7 +44,9 @@ Rectangle {
             color: root.labelColor
             font.family: Theme.font
             font.pixelSize: Theme.fontSize
-            font.features: root.tabular ? ({ tnum: 1 }) : ({})
+            font.features: root.tabular ? ({
+                    tnum: 1
+                }) : ({})
             elide: Text.ElideRight
         }
     }
@@ -56,9 +58,12 @@ Rectangle {
         acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
         cursorShape: Qt.PointingHandCursor
         onClicked: event => {
-            if (event.button === Qt.RightButton) root.rightClicked();
-            else if (event.button === Qt.MiddleButton) root.middleClicked();
-            else root.clicked();
+            if (event.button === Qt.RightButton)
+                root.rightClicked();
+            else if (event.button === Qt.MiddleButton)
+                root.middleClicked();
+            else
+                root.clicked();
         }
         onWheel: event => root.scrolled(event.angleDelta.y)
     }

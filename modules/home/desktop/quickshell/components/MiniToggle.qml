@@ -7,7 +7,7 @@ Rectangle {
 
     property bool checked: false
     property bool busy: false
-    signal toggled()
+    signal toggled
 
     implicitWidth: 40
     implicitHeight: 22
@@ -24,7 +24,12 @@ Rectangle {
         y: 3
         radius: 0
         color: root.checked ? Theme.accentFg : Theme.muted
-        Behavior on x { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
+        Behavior on x {
+            NumberAnimation {
+                duration: 140
+                easing.type: Easing.OutCubic
+            }
+        }
     }
 
     MouseArea {
