@@ -3,8 +3,10 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import qs.config
 
-// Bluetooth via bluetoothctl: power, paired devices, connect/disconnect.
+// Bluetooth via bluetoothctl helpers: power, paired devices, connect/disconnect.
+// Pairing requires a BlueZ agent (bt-agent user service) for confirmation prompts.
 Singleton {
     id: root
 
@@ -17,12 +19,36 @@ Singleton {
     property bool scanning: false
     property string error: ""
 
+    property string lastAction: ""
+    property string lastMac: ""
+    property bool lastPoweredTarget: false
+    property bool verifyAfterRefresh: false
+    property bool postActionStatusPending: false
+    property bool statusRefreshQueued: false
+    property int verifyRetries: 0
+
     readonly property var pairedDevices: devices.filter(d => d.paired || d.connected)
     readonly property var nearbyDevices: devices.filter(d => !d.paired && !d.connected)
 
     function refresh() {
-        if (!statusProc.running && !busy)
-            statusProc.running = true;
+        if (statusProc.running) {
+            statusRefreshQueued = true;
+            return;
+        }
+        statusProc.running = true;
+    }
+
+    function requestPostActionRefresh() {
+        postActionStatusPending = true;
+        refresh();
+    }
+
+    function powerCommand(targetOn) {
+        return [Config.bluetoothPowerScript, targetOn ? "on" : "off"];
+    }
+
+    function deviceCommand(action, mac) {
+        return [Config.bluetoothDeviceScript, action, mac];
     }
 
     function toggle() {
@@ -30,13 +56,14 @@ Singleton {
             return;
         error = "";
         busy = true;
-        const target = !powered;
-        powered = target;
-        if (!target)
-            device = "";
-        toggleProc.command = target ? ["sh", "-c", "rfkill unblock bluetooth; sleep 0.3; timeout 5 bluetoothctl power on"] : ["timeout", "5", "bluetoothctl", "power", "off"];
-        toggleProc.outputText = "";
-        toggleProc.errorText = "";
+        lastAction = "power";
+        lastMac = "";
+        lastPoweredTarget = !powered;
+        verifyAfterRefresh = true;
+        postActionStatusPending = false;
+        verifyRetries = 0;
+        retryVerifyTimer.stop();
+        toggleProc.command = powerCommand(lastPoweredTarget);
         toggleProc.running = true;
     }
 
@@ -45,10 +72,13 @@ Singleton {
             return;
         error = "";
         pending = d.mac;
-        devProc.outputText = "";
-        devProc.errorText = "";
-        devProc.forgetOnly = false;
-        devProc.command = d.connected ? ["timeout", "10", "bluetoothctl", "disconnect", d.mac] : d.paired ? ["timeout", "15", "bluetoothctl", "connect", d.mac] : ["sh", "-c", "timeout 15 bluetoothctl pair \"$1\" && timeout 5 bluetoothctl trust \"$1\" && timeout 15 bluetoothctl connect \"$1\"", "sh", d.mac];
+        lastMac = d.mac;
+        lastAction = d.connected ? "disconnect" : (d.paired ? "connect" : "pair");
+        verifyAfterRefresh = true;
+        postActionStatusPending = false;
+        verifyRetries = 0;
+        retryVerifyTimer.stop();
+        devProc.command = deviceCommand(lastAction, d.mac);
         devProc.running = true;
     }
 
@@ -57,10 +87,13 @@ Singleton {
             return;
         error = "";
         pending = d.mac;
-        devProc.outputText = "";
-        devProc.errorText = "";
-        devProc.forgetOnly = true;
-        devProc.command = ["timeout", "10", "bluetoothctl", "remove", d.mac];
+        lastMac = d.mac;
+        lastAction = "forget";
+        verifyAfterRefresh = true;
+        postActionStatusPending = false;
+        verifyRetries = 0;
+        retryVerifyTimer.stop();
+        devProc.command = deviceCommand("forget", d.mac);
         devProc.running = true;
     }
 
@@ -70,8 +103,79 @@ Singleton {
         error = "";
         scanning = true;
         scanProc.errorText = "";
-        scanProc.command = ["sh", "-c", "{ printf 'scan on\\n'; sleep 8; printf 'scan off\\ndevices\\n'; sleep 1; } | timeout 12 bluetoothctl"];
+        scanProc.command = ["sh", "-c", "timeout 8 bluetoothctl --timeout 8 scan on >/dev/null 2>&1 || true; bluetoothctl devices 2>/dev/null"];
         scanProc.running = true;
+    }
+
+    function clearPendingAction() {
+        lastAction = "";
+        lastMac = "";
+        verifyRetries = 0;
+    }
+
+    function verifyAction() {
+        if (!verifyAfterRefresh)
+            return;
+        verifyAfterRefresh = false;
+
+        const action = lastAction;
+        const mac = lastMac;
+
+        if (action === "power") {
+            if (powered !== lastPoweredTarget) {
+                if (verifyRetries < 1) {
+                    verifyRetries++;
+                    verifyAfterRefresh = true;
+                    retryVerifyTimer.restart();
+                    return;
+                }
+                root.error = lastPoweredTarget ? "Could not turn Bluetooth on." : "Could not turn Bluetooth off.";
+            }
+            clearPendingAction();
+            return;
+        }
+
+        const d = devices.find(x => x.mac === mac);
+        if (action === "forget") {
+            if (d && (d.paired || d.connected)) {
+                if (verifyRetries < 1) {
+                    verifyRetries++;
+                    verifyAfterRefresh = true;
+                    retryVerifyTimer.restart();
+                    return;
+                }
+                root.error = "Could not remove the device.";
+            }
+            clearPendingAction();
+            return;
+        }
+        if (action === "disconnect") {
+            if (d && d.connected) {
+                if (verifyRetries < 1) {
+                    verifyRetries++;
+                    verifyAfterRefresh = true;
+                    retryVerifyTimer.restart();
+                    return;
+                }
+                root.error = "Could not disconnect the device.";
+            }
+            clearPendingAction();
+            return;
+        }
+        if (action === "connect" || action === "pair") {
+            if (!d || !d.connected) {
+                if (verifyRetries < 1) {
+                    verifyRetries++;
+                    verifyAfterRefresh = true;
+                    retryVerifyTimer.restart();
+                    return;
+                }
+                root.error = action === "pair"
+                    ? "Pairing failed. Make sure the device is in pairing mode and bt-agent is running."
+                    : "Could not connect to the device.";
+            }
+            clearPendingAction();
+        }
     }
 
     readonly property string statusScript: ['echo "$(timeout 3 bluetoothctl show 2>/dev/null | awk \'/Powered:/ {print $2; exit}\')"', 'timeout 3 bluetoothctl devices Connected 2>/dev/null | sed -n "s/^Device /C|/p"', '{ timeout 3 bluetoothctl devices Paired 2>/dev/null || timeout 3 bluetoothctl paired-devices 2>/dev/null; } | sed -n "s/^Device /P|/p"', 'for m in $(timeout 3 bluetoothctl devices Connected 2>/dev/null | awk \'{print $2}\'); do', '  b=$(timeout 2 bluetoothctl info "$m" 2>/dev/null | sed -n "s/.*Battery Percentage:.*(\\([0-9]*\\)).*/\\1/p" | head -n1)', '  [ -n "$b" ] && printf "B|%s|%s\\n" "$m" "$b"', 'done'].join("\n")
@@ -125,49 +229,36 @@ Singleton {
                 root.devices = Object.values(map).sort((a, b) => (b.connected - a.connected) || (b.paired - a.paired) || a.name.localeCompare(b.name));
                 const first = root.devices.find(d => d.connected);
                 root.device = root.powered && first ? first.name : "";
+
+                const queued = root.statusRefreshQueued;
+                root.statusRefreshQueued = false;
+
+                if (root.verifyAfterRefresh && root.postActionStatusPending && !queued) {
+                    root.postActionStatusPending = false;
+                    root.verifyAction();
+                } else if (!root.postActionStatusPending) {
+                    // No action awaiting verification; keep any unrelated refresh behavior.
+                }
+
+                if (queued)
+                    statusProc.running = true;
             }
         }
     }
 
     Process {
         id: toggleProc
-        property string outputText: ""
-        property string errorText: ""
-        stdout: StdioCollector {
-            onStreamFinished: toggleProc.outputText = text.trim()
-        }
-        stderr: StdioCollector {
-            onStreamFinished: toggleProc.errorText = text.trim()
-        }
         onExited: (code, status) => {
             root.busy = false;
-            const details = toggleProc.errorText || toggleProc.outputText;
-            if (code !== 0 || /failed|error|not available/i.test(details))
-                root.error = details.split("\n").filter(Boolean).pop() || "Could not change Bluetooth power state.";
-            root.refresh();
+            root.requestPostActionRefresh();
         }
     }
 
     Process {
         id: devProc
-        property bool forgetOnly: false
-        property string outputText: ""
-        property string errorText: ""
-        stdout: StdioCollector {
-            onStreamFinished: devProc.outputText = text.trim()
-        }
-        stderr: StdioCollector {
-            onStreamFinished: devProc.errorText = text.trim()
-        }
         onExited: (code, status) => {
-            const mac = root.pending;
             root.pending = "";
-            const details = (devProc.errorText || devProc.outputText).split("\n").filter(Boolean).pop() ?? "";
-            if (code !== 0 || /failed|error|not available/i.test(details))
-                root.error = details || (forgetOnly ? "Could not remove the device." : "Device action failed.");
-            if (forgetOnly && code === 0)
-                root.devices = root.devices.filter(d => d.mac !== mac);
-            root.refresh();
+            root.requestPostActionRefresh();
         }
     }
 
@@ -203,9 +294,15 @@ Singleton {
             root.scanning = false;
             if (root.devices.length === 0 && scanProc.errorText)
                 root.error = scanProc.errorText.split("\n").filter(Boolean).pop();
-            else if (code !== 0 && root.devices.length === 0)
-                root.error = scanProc.errorText || "Bluetooth scan failed. Check that the adapter is available.";
+            root.refresh();
         }
+    }
+
+    Timer {
+        id: retryVerifyTimer
+        interval: 500
+        repeat: false
+        onTriggered: root.requestPostActionRefresh()
     }
 
     Component.onCompleted: refresh()
