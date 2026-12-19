@@ -25,7 +25,8 @@ Singleton {
     readonly property string description: describe(code)
 
     function refresh() {
-        if (proc.running || !Config.weatherEnabled) return;
+        if (proc.running || !Config.weatherEnabled)
+            return;
         loading = true;
         error = "";
         proc.running = true;
@@ -33,37 +34,62 @@ Singleton {
 
     function iconFor(c, day) {
         const g = cp => String.fromCodePoint(cp);
-        if (c === 0) return day ? g(0xF0599) : g(0xF0594);
-        if (c <= 2) return day ? g(0xF0595) : g(0xF0F31);
-        if (c === 3) return g(0xF0590);
-        if (c === 45 || c === 48) return g(0xF0591);
-        if (c >= 95) return g(0xF067E);
-        if (c === 65 || c === 82) return g(0xF0596);
-        if ((c >= 51 && c <= 67) || (c >= 80 && c <= 82)) return g(0xF0597);
-        if ((c >= 71 && c <= 77) || c === 85 || c === 86) return g(0xF059A);
+        if (c === 0)
+            return day ? g(0xF0599) : g(0xF0594);
+        if (c <= 2)
+            return day ? g(0xF0595) : g(0xF0F31);
+        if (c === 3)
+            return g(0xF0590);
+        if (c === 45 || c === 48)
+            return g(0xF0591);
+        if (c >= 95)
+            return g(0xF067E);
+        if (c === 65 || c === 82)
+            return g(0xF0596);
+        if ((c >= 51 && c <= 67) || (c >= 80 && c <= 82))
+            return g(0xF0597);
+        if ((c >= 71 && c <= 77) || c === 85 || c === 86)
+            return g(0xF059A);
         return g(0xF0590);
     }
 
     function describe(c) {
-        if (c === 0) return "Clear";
-        if (c === 1) return "Mostly clear";
-        if (c === 2) return "Partly cloudy";
-        if (c === 3) return "Overcast";
-        if (c === 45 || c === 48) return "Fog";
-        if (c >= 51 && c <= 57) return "Drizzle";
-        if (c === 65) return "Heavy rain";
-        if (c >= 61 && c <= 67) return "Rain";
-        if (c >= 71 && c <= 77) return "Snow";
-        if (c >= 80 && c <= 82) return "Rain showers";
-        if (c === 85 || c === 86) return "Snow showers";
-        if (c >= 95) return "Thunderstorm";
+        if (c === 0)
+            return "Clear";
+        if (c === 1)
+            return "Mostly clear";
+        if (c === 2)
+            return "Partly cloudy";
+        if (c === 3)
+            return "Overcast";
+        if (c === 45 || c === 48)
+            return "Fog";
+        if (c >= 51 && c <= 57)
+            return "Drizzle";
+        if (c === 65)
+            return "Heavy rain";
+        if (c >= 61 && c <= 67)
+            return "Rain";
+        if (c >= 71 && c <= 77)
+            return "Snow";
+        if (c >= 80 && c <= 82)
+            return "Rain showers";
+        if (c === 85 || c === 86)
+            return "Snow showers";
+        if (c >= 95)
+            return "Thunderstorm";
         return "—";
     }
 
     function parse(raw) {
         let j;
-        try { j = JSON.parse(raw); } catch (e) { return; }
-        if (!j.current) return;
+        try {
+            j = JSON.parse(raw);
+        } catch (e) {
+            return;
+        }
+        if (!j.current)
+            return;
 
         city = Config.weatherCity !== "" ? Config.weatherCity : (j.city ?? "");
         temp = j.current.temperature_2m;
@@ -101,7 +127,8 @@ Singleton {
         id: proc
         command: [Config.weatherScript, Config.weatherLat, Config.weatherLon, Config.weatherCity, Config.weatherCache]
         stderr: StdioCollector {
-            onStreamFinished: if (text.trim() !== "") root.error = text.trim().split("\n").pop()
+            onStreamFinished: if (text.trim() !== "")
+                root.error = text.trim().split("\n").pop()
         }
         onExited: root.loading = false
     }

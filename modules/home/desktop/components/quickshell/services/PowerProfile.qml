@@ -28,43 +28,30 @@ Singleton {
     }
 
     function refreshQueued() {
-        if (!refreshPending || setProc.running) return;
+        if (!refreshPending || setProc.running)
+            return;
         refreshTimer.restart();
     }
 
     function set(p) {
-        if (!available || profiles.indexOf(p) < 0 || setProc.running || p === current) return;
+        if (!available || profiles.indexOf(p) < 0 || setProc.running || p === current)
+            return;
         error = "";
         applying = true;
         setProc.errorText = "";
-        setProc.command = [
-            "busctl", "set-property",
-            root.busDest, root.busPath, root.busIface,
-            "ActiveProfile", "s", p
-        ];
+        setProc.command = ["busctl", "set-property", root.busDest, root.busPath, root.busIface, "ActiveProfile", "s", p];
         setProc.running = true;
     }
 
     function pretty(p) {
-        return { "power-saver": "Power saver", "balanced": "Balanced", "performance": "Performance" }[p] ?? p;
+        return {
+            "power-saver": "Power saver",
+            "balanced": "Balanced",
+            "performance": "Performance"
+        }[p] ?? p;
     }
 
-    readonly property string script: [
-        'command -v busctl >/dev/null || exit 0',
-        'dest="org.freedesktop.UPower.PowerProfiles"',
-        'path="/org/freedesktop/UPower/PowerProfiles"',
-        'iface="org.freedesktop.UPower.PowerProfiles"',
-        'if ! busctl get-property "$dest" "$path" "$iface" ActiveProfile >/dev/null 2>&1; then',
-        '  dest="net.hadess.PowerProfiles"',
-        '  path="/net/hadess/PowerProfiles"',
-        '  iface="net.hadess.PowerProfiles"',
-        'fi',
-        'current=$(busctl get-property "$dest" "$path" "$iface" ActiveProfile 2>/dev/null | sed -nE \'s/^s "([^"]+)"$/\\1/p\') || exit 0',
-        '[ -n "$current" ] || exit 0',
-        'echo "$dest|$path|$iface"',
-        'echo "$current"',
-        'busctl get-property "$dest" "$path" "$iface" Profiles 2>/dev/null | grep -oE \'"Profile" s "[^"]+"\' | sed -nE \'s/^"Profile" s "([^"]+)"$/\\1/p\''
-    ].join("\n")
+    readonly property string script: ['command -v busctl >/dev/null || exit 0', 'dest="org.freedesktop.UPower.PowerProfiles"', 'path="/org/freedesktop/UPower/PowerProfiles"', 'iface="org.freedesktop.UPower.PowerProfiles"', 'if ! busctl get-property "$dest" "$path" "$iface" ActiveProfile >/dev/null 2>&1; then', '  dest="net.hadess.PowerProfiles"', '  path="/net/hadess/PowerProfiles"', '  iface="net.hadess.PowerProfiles"', 'fi', 'current=$(busctl get-property "$dest" "$path" "$iface" ActiveProfile 2>/dev/null | sed -nE \'s/^s "([^"]+)"$/\\1/p\') || exit 0', '[ -n "$current" ] || exit 0', 'echo "$dest|$path|$iface"', 'echo "$current"', 'busctl get-property "$dest" "$path" "$iface" Profiles 2>/dev/null | grep -oE \'"Profile" s "[^"]+"\' | sed -nE \'s/^"Profile" s "([^"]+)"$/\\1/p\''].join("\n")
 
     Process {
         id: proc
@@ -108,10 +95,13 @@ Singleton {
     Process {
         id: setProc
         property string errorText: ""
-        stderr: StdioCollector { onStreamFinished: setProc.errorText = text.trim() }
+        stderr: StdioCollector {
+            onStreamFinished: setProc.errorText = text.trim()
+        }
         onExited: (code, status) => {
             root.applying = false;
-            if (code !== 0) root.error = errorText || "Could not switch power profile";
+            if (code !== 0)
+                root.error = errorText || "Could not switch power profile";
             root.refreshPending = false;
             root.refresh();
         }
@@ -122,8 +112,12 @@ Singleton {
         interval: 80
         repeat: false
         onTriggered: {
-            if (!root.refreshPending || setProc.running) return;
-            if (proc.running) { refreshTimer.restart(); return; }
+            if (!root.refreshPending || setProc.running)
+                return;
+            if (proc.running) {
+                refreshTimer.restart();
+                return;
+            }
             root.refreshPending = false;
             root.refresh();
         }

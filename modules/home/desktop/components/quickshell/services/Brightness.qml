@@ -20,19 +20,23 @@ Singleton {
             available = false;
             return;
         }
-        if (!statusProc.running && !setProc.running) statusProc.running = true;
+        if (!statusProc.running && !setProc.running)
+            statusProc.running = true;
     }
 
     function setValue(v) {
-        if (!available) return;
+        if (!available)
+            return;
         v = Math.max(0, Math.min(1, v));
         value = v;
         pending = v;
-        if (!setProc.running) flush();
+        if (!setProc.running)
+            flush();
     }
 
     function flush() {
-        if (pending < 0) return;
+        if (pending < 0)
+            return;
         const pct = Math.max(minPercent, Math.round(pending * 100));
         setProc.command = ["brightnessctl", "-q", "-c", "backlight", "set", pct + "%"];
         pending = -1;
@@ -48,7 +52,8 @@ Singleton {
                 const cur = parseInt(f[2]);
                 const max = parseInt(f[4]);
                 root.available = Config.brightnessAvailable && f.length >= 5 && max > 0;
-                if (root.available) root.value = cur / max;
+                if (root.available)
+                    root.value = cur / max;
             }
         }
     }

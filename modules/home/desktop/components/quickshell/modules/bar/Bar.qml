@@ -11,11 +11,7 @@ Scope {
     id: root
 
     readonly property var layoutConfig: ShellState.layout
-    readonly property var activeModules: [
-        ...(layoutConfig.left ?? []),
-        ...(layoutConfig.center ?? []),
-        ...(layoutConfig.right ?? [])
-    ]
+    readonly property var activeModules: [...(layoutConfig.left ?? []), ...(layoutConfig.center ?? []), ...(layoutConfig.right ?? [])]
 
     function hasModule(name) {
         return activeModules.some(spec => String(spec).split(":")[0] === name);
@@ -27,11 +23,16 @@ Scope {
         running: ShellState.shown
         triggeredOnStart: true
         onTriggered: {
-            if (root.hasModule("volume")) Audio.refresh();
-            if (root.hasModule("network")) Network.refresh();
-            if (root.hasModule("bluetooth")) Bluetooth.refresh();
-            if (root.hasModule("battery")) Battery.refresh();
-            if (root.hasModule("brightness")) Brightness.refresh();
+            if (root.hasModule("volume"))
+                Audio.refresh();
+            if (root.hasModule("network"))
+                Network.refresh();
+            if (root.hasModule("bluetooth"))
+                Bluetooth.refresh();
+            if (root.hasModule("battery"))
+                Battery.refresh();
+            if (root.hasModule("brightness"))
+                Brightness.refresh();
         }
     }
 
@@ -44,7 +45,11 @@ Scope {
 
             screen: modelData
             visible: ShellState.shown
-            anchors { top: true; left: true; right: true }
+            anchors {
+                top: true
+                left: true
+                right: true
+            }
             implicitHeight: root.layoutConfig.height
             color: "transparent"
             WlrLayershell.namespace: "quickshell-bar"

@@ -11,11 +11,11 @@ Singleton {
     property bool shown: Config.barEnabled
 
     readonly property var layout: ({
-        height: 34,
-        left: ["workspaces"],
-        center: ["notification", "clock"],
-        right: ["tray", "volume", "bluetooth", "network", "brightness", "battery"]
-    })
+            height: 34,
+            left: ["workspaces"],
+            center: ["notification", "clock"],
+            right: ["tray", "volume", "bluetooth", "network", "brightness", "battery"]
+        })
 
     property bool hubOpen: false
     property bool hubClosing: false
@@ -25,8 +25,10 @@ Singleton {
 
     function openHubTab(tab, window, target) {
         const nextTab = tab || "overview";
-        if (window) hubWindow = window;
-        if (target) hubTarget = target;
+        if (window)
+            hubWindow = window;
+        if (target)
+            hubTarget = target;
         hubTab = nextTab;
         hubOpen = true;
         hubClosing = false;
@@ -43,12 +45,14 @@ Singleton {
             openHubTab(nextTab, window, target);
             return;
         }
-        if (hubClosing) return;
+        if (hubClosing)
+            return;
         openHubTab(nextTab, window, target);
     }
 
     function dismissHub() {
-        if (!hubOpen && !hubClosing) return;
+        if (!hubOpen && !hubClosing)
+            return;
         hubOpen = false;
         hubClosing = true;
         hubDismissGuard.restart();

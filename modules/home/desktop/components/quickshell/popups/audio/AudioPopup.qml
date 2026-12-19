@@ -23,9 +23,11 @@ ColumnLayout {
     }
 
     ValueSlider {
-        from: 0; to: 100
+        from: 0
+        to: 100
         value: Math.round(Audio.volume * 100)
-        label: "Output"; suffix: "%"
+        label: "Output"
+        suffix: "%"
         onMoved: v => Audio.setVolume(v / 100)
     }
 
@@ -54,12 +56,18 @@ ColumnLayout {
         visible: Audio.hasMic || Audio.sources.length > 0
         spacing: 10
 
-        Rectangle { Layout.fillWidth: true; height: 1; color: Theme.border }
+        Rectangle {
+            Layout.fillWidth: true
+            height: 1
+            color: Theme.border
+        }
 
         ValueSlider {
-            from: 0; to: 100
+            from: 0
+            to: 100
             value: Math.round(Audio.micVolume * 100)
-            label: "Microphone"; suffix: "%"
+            label: "Microphone"
+            suffix: "%"
             onMoved: v => Audio.setMicVolume(v / 100)
         }
 

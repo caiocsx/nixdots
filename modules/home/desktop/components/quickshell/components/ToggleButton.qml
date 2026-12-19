@@ -13,7 +13,7 @@ Rectangle {
     property bool checked: false
     property bool dangerWhenOff: false
 
-    signal clicked()
+    signal clicked
 
     readonly property bool alertOff: !checked && dangerWhenOff
     readonly property color stateAccent: checked ? Theme.accent : alertOff ? Theme.danger : Theme.border
@@ -23,15 +23,19 @@ Rectangle {
     implicitHeight: 40
     radius: Theme.radiusSmall
     opacity: enabled ? 1 : 0.45
-    color: checked
-        ? Theme.withAlpha(Theme.accent, mouse.containsMouse ? 0.26 : 0.16)
-        : alertOff
-            ? Theme.withAlpha(Theme.danger, mouse.containsMouse ? 0.24 : 0.14)
-            : (mouse.containsMouse ? Theme.surface2 : Theme.surface)
+    color: checked ? Theme.withAlpha(Theme.accent, mouse.containsMouse ? 0.26 : 0.16) : alertOff ? Theme.withAlpha(Theme.danger, mouse.containsMouse ? 0.24 : 0.14) : (mouse.containsMouse ? Theme.surface2 : Theme.surface)
     border.width: 1
     border.color: stateAccent
-    Behavior on color { ColorAnimation { duration: Theme.animFast } }
-    Behavior on border.color { ColorAnimation { duration: Theme.animFast } }
+    Behavior on color {
+        ColorAnimation {
+            duration: Theme.animFast
+        }
+    }
+    Behavior on border.color {
+        ColorAnimation {
+            duration: Theme.animFast
+        }
+    }
 
     RowLayout {
         id: contentRow
@@ -73,12 +77,14 @@ Rectangle {
             implicitWidth: 36
             implicitHeight: 20
             radius: Theme.radiusSmall > 0 ? 10 : 0
-            color: root.checked
-                ? Theme.accent
-                : root.alertOff ? Theme.withAlpha(Theme.danger, 0.3) : Theme.surface2
+            color: root.checked ? Theme.accent : root.alertOff ? Theme.withAlpha(Theme.danger, 0.3) : Theme.surface2
             border.width: 1
             border.color: root.checked ? Theme.accent : root.alertOff ? Theme.danger : Theme.border
-            Behavior on color { ColorAnimation { duration: Theme.animFast } }
+            Behavior on color {
+                ColorAnimation {
+                    duration: Theme.animFast
+                }
+            }
 
             Rectangle {
                 width: 12
@@ -87,7 +93,12 @@ Rectangle {
                 anchors.verticalCenter: parent.verticalCenter
                 x: root.checked ? parent.width - width - 4 : 4
                 color: root.checked ? Theme.accentFg : root.alertOff ? Theme.danger : Theme.text
-                Behavior on x { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
+                Behavior on x {
+                    NumberAnimation {
+                        duration: 140
+                        easing.type: Easing.OutCubic
+                    }
+                }
             }
         }
     }

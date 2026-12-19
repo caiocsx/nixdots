@@ -17,5 +17,6 @@ BarItem {
     label: Qt.formatDateTime(ShellState.clock.date, alternate ? altFormat : format)
 
     onClicked: ShellState.toggleHub(root.barWindow, root, "overview")
-    onRightClicked: if (allowAlternate) alternate = !alternate
+    onRightClicked: if (allowAlternate)
+        alternate = !alternate
 }

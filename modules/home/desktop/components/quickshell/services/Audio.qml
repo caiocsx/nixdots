@@ -25,16 +25,19 @@ Singleton {
     property real micPending: -1
 
     function refresh() {
-        if (!statusProc.running && !setProc.running && !micProc.running) statusProc.running = true;
+        if (!statusProc.running && !setProc.running && !micProc.running)
+            statusProc.running = true;
     }
 
     function setVolume(v) {
         volume = Math.max(0, Math.min(1, v));
         pending = volume;
-        if (!setProc.running) flush();
+        if (!setProc.running)
+            flush();
     }
     function flush() {
-        if (pending < 0) return;
+        if (pending < 0)
+            return;
         setProc.command = ["wpctl", "set-volume", "-l", "1.0", sink, pending.toFixed(2)];
         pending = -1;
         setProc.running = true;
@@ -43,10 +46,12 @@ Singleton {
     function setMicVolume(v) {
         micVolume = Math.max(0, Math.min(1, v));
         micPending = micVolume;
-        if (!micProc.running) flushMic();
+        if (!micProc.running)
+            flushMic();
     }
     function flushMic() {
-        if (micPending < 0) return;
+        if (micPending < 0)
+            return;
         micProc.command = ["wpctl", "set-volume", "-l", "1.0", source, micPending.toFixed(2)];
         micPending = -1;
         micProc.running = true;
@@ -63,25 +68,26 @@ Singleton {
 
     function setDefault(dev, isSink) {
         Quickshell.execDetached(["wpctl", "set-default", String(dev.id)]);
-        const mark = list => list.map(d => Object.assign({}, d, { isDefault: d.id === dev.id }));
-        if (isSink) sinks = mark(sinks); else sources = mark(sources);
+        const mark = list => list.map(d => Object.assign({}, d, {
+                    isDefault: d.id === dev.id
+                }));
+        if (isSink)
+            sinks = mark(sinks);
+        else
+            sources = mark(sources);
     }
 
     function parseDevice(line) {
         const clean = line.replace(/[│├└─]/g, " ");
         const m = clean.match(/^\s*(\*)?\s*(\d+)\.\s+(.+?)\s*(\[vol:[^\]]*\])?\s*$/);
-        return m ? { id: parseInt(m[2]), name: m[3], isDefault: m[1] === "*" } : null;
+        return m ? {
+            id: parseInt(m[2]),
+            name: m[3],
+            isDefault: m[1] === "*"
+        } : null;
     }
 
-    readonly property string statusScript: [
-        'echo "$(wpctl get-volume @DEFAULT_AUDIO_SINK@ 2>/dev/null)"',
-        'echo "$(wpctl get-volume @DEFAULT_AUDIO_SOURCE@ 2>/dev/null)"',
-        'wpctl status 2>/dev/null | awk \'/^[A-Za-z]/ {a = ($1 == "Audio")}',
-        '  a && /Sinks:/ {m = "S"; next}',
-        '  a && /Sources:/ {m = "R"; next}',
-        '  a && /(Devices|Filters|Streams):/ {m = ""; next}',
-        '  a && m != "" && /[0-9]+\\./ {print m "|" $0}\''
-    ].join("\n")
+    readonly property string statusScript: ['echo "$(wpctl get-volume @DEFAULT_AUDIO_SINK@ 2>/dev/null)"', 'echo "$(wpctl get-volume @DEFAULT_AUDIO_SOURCE@ 2>/dev/null)"', 'wpctl status 2>/dev/null | awk \'/^[A-Za-z]/ {a = ($1 == "Audio")}', '  a && /Sinks:/ {m = "S"; next}', '  a && /Sources:/ {m = "R"; next}', '  a && /(Devices|Filters|Streams):/ {m = ""; next}', '  a && m != "" && /[0-9]+\\./ {print m "|" $0}\''].join("\n")
 
     Process {
         id: statusProc
@@ -91,20 +97,25 @@ Singleton {
                 const l = text.split("\n");
 
                 const v = (l[0] ?? "").match(/Volume:\s*([\d.]+)/);
-                if (v) root.volume = Math.min(1, parseFloat(v[1]));
+                if (v)
+                    root.volume = Math.min(1, parseFloat(v[1]));
                 root.muted = (l[0] ?? "").includes("[MUTED]");
 
                 const mv = (l[1] ?? "").match(/Volume:\s*([\d.]+)/);
                 root.hasMic = !!mv;
-                if (mv) root.micVolume = Math.min(1, parseFloat(mv[1]));
+                if (mv)
+                    root.micVolume = Math.min(1, parseFloat(mv[1]));
                 root.micMuted = (l[1] ?? "").includes("[MUTED]");
 
                 const s = [], r = [];
                 for (const line of l.slice(2)) {
                     const d = root.parseDevice(line.slice(2));
-                    if (!d) continue;
-                    if (line.startsWith("S|")) s.push(d);
-                    else if (line.startsWith("R|")) r.push(d);
+                    if (!d)
+                        continue;
+                    if (line.startsWith("S|"))
+                        s.push(d);
+                    else if (line.startsWith("R|"))
+                        r.push(d);
                 }
                 root.sinks = s;
                 root.sources = r;
@@ -112,8 +123,14 @@ Singleton {
         }
     }
 
-    Process { id: setProc; onExited: root.flush() }
-    Process { id: micProc; onExited: root.flushMic() }
+    Process {
+        id: setProc
+        onExited: root.flush()
+    }
+    Process {
+        id: micProc
+        onExited: root.flushMic()
+    }
 
     Component.onCompleted: refresh()
 }

@@ -75,7 +75,11 @@ ColumnLayout {
             x: (track.width - width) * root.ratio
             color: Theme.text
             scale: root.dragging ? 1.2 : 1
-            Behavior on scale { NumberAnimation { duration: 100 } }
+            Behavior on scale {
+                NumberAnimation {
+                    duration: 100
+                }
+            }
         }
 
         MouseArea {
@@ -92,8 +96,14 @@ ColumnLayout {
                     root.moved(v);
                 }
             }
-            onPressed: mouse => { root.dragValue = root.value; pick(mouse.x); }
-            onPositionChanged: mouse => { if (pressed) pick(mouse.x); }
+            onPressed: mouse => {
+                root.dragValue = root.value;
+                pick(mouse.x);
+            }
+            onPositionChanged: mouse => {
+                if (pressed)
+                    pick(mouse.x);
+            }
             onReleased: root.committed(root.dragValue)
         }
     }

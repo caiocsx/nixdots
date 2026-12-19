@@ -14,7 +14,7 @@ PopupWindow {
     required property var barWindow
     required property Item target
 
-    signal dismissed()
+    signal dismissed
     property bool open: false
     readonly property string tab: ShellState.hubTab
 
@@ -27,10 +27,7 @@ PopupWindow {
     property bool showDay: false
 
     readonly property var dayNames: ["MO", "TU", "WE", "TH", "FR", "SA", "SU"]
-    readonly property var monthNames: [
-        "January", "February", "March", "April", "May", "June",
-        "July", "August", "September", "October", "November", "December"
-    ]
+    readonly property var monthNames: ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
     readonly property var shortDays: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
 
     readonly property var cells: {
@@ -82,7 +79,8 @@ PopupWindow {
 
     function refreshTab() {
         if (tab === "overview") {
-            if (Config.weatherEnabled && !Weather.available) Weather.refresh();
+            if (Config.weatherEnabled && !Weather.available)
+                Weather.refresh();
         } else if (tab === "system") {
             SystemStats.refresh();
             PowerProfile.refresh();
@@ -103,14 +101,16 @@ PopupWindow {
     grabFocus: true
     visible: true
 
-    onVisibleChanged: if (!popup.visible && popup.open) popup.dismissed()
+    onVisibleChanged: if (!popup.visible && popup.open)
+        popup.dismissed()
 
     onOpenChanged: if (popup.open) {
         resetMonth();
         place();
         refreshTab();
     }
-    onTabChanged: if (popup.open) refreshTab()
+    onTabChanged: if (popup.open)
+        refreshTab()
 
     Rectangle {
         id: calendarSurface
@@ -120,13 +120,25 @@ PopupWindow {
         border.color: Theme.border
         clip: true
         opacity: popup.open ? 1 : 0
-        Behavior on opacity { NumberAnimation { duration: Theme.animNormal; easing.type: Easing.OutCubic } }
+        Behavior on opacity {
+            NumberAnimation {
+                duration: Theme.animNormal
+                easing.type: Easing.OutCubic
+            }
+        }
         transform: Translate {
             y: popup.open ? 0 : -8
-            Behavior on y { NumberAnimation { duration: Theme.animSlow; easing.type: Easing.OutCubic } }
+            Behavior on y {
+                NumberAnimation {
+                    duration: Theme.animSlow
+                    easing.type: Easing.OutCubic
+                }
+            }
         }
 
-        HoverHandler { id: hover }
+        HoverHandler {
+            id: hover
+        }
 
         WheelHandler {
             enabled: popup.tab === "overview"
@@ -155,9 +167,18 @@ PopupWindow {
 
                     Repeater {
                         model: [
-                            { id: "overview", icon: Icons.overview },
-                            { id: "system", icon: Icons.cpu },
-                            { id: "notifications", icon: Icons.bell }
+                            {
+                                id: "overview",
+                                icon: Icons.overview
+                            },
+                            {
+                                id: "system",
+                                icon: Icons.cpu
+                            },
+                            {
+                                id: "notifications",
+                                icon: Icons.bell
+                            }
                         ]
 
                         Rectangle {
@@ -263,8 +284,7 @@ PopupWindow {
                             }
 
                             Text {
-                                text: "feels " + Math.round(Weather.feels) + "°   ·   "
-                                      + Weather.humidity + "%   ·   " + Math.round(Weather.wind) + " km/h"
+                                text: "feels " + Math.round(Weather.feels) + "°   ·   " + Weather.humidity + "%   ·   " + Math.round(Weather.wind) + " km/h"
                                 color: Theme.subtext
                                 font.family: Theme.font
                                 font.pixelSize: 12
@@ -291,8 +311,20 @@ PopupWindow {
                             color: prevMouse.containsMouse ? Theme.surface : "transparent"
                             border.width: 1
                             border.color: prevMouse.containsMouse ? Theme.border : "transparent"
-                            Text { anchors.centerIn: parent; text: "‹"; color: Theme.text; font.family: Theme.font; font.pixelSize: 22 }
-                            MouseArea { id: prevMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: popup.shift(-1) }
+                            Text {
+                                anchors.centerIn: parent
+                                text: "‹"
+                                color: Theme.text
+                                font.family: Theme.font
+                                font.pixelSize: 22
+                            }
+                            MouseArea {
+                                id: prevMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: popup.shift(-1)
+                            }
                         }
 
                         Text {
@@ -312,8 +344,21 @@ PopupWindow {
                             color: todayMouse.containsMouse ? Theme.surface : "transparent"
                             border.width: 1
                             border.color: todayMouse.containsMouse ? Theme.border : "transparent"
-                            Text { anchors.centerIn: parent; text: "Today"; color: Theme.accent; font.family: Theme.font; font.pixelSize: 11; font.bold: true }
-                            MouseArea { id: todayMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: popup.resetMonth() }
+                            Text {
+                                anchors.centerIn: parent
+                                text: "Today"
+                                color: Theme.accent
+                                font.family: Theme.font
+                                font.pixelSize: 11
+                                font.bold: true
+                            }
+                            MouseArea {
+                                id: todayMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: popup.resetMonth()
+                            }
                         }
 
                         Rectangle {
@@ -323,8 +368,20 @@ PopupWindow {
                             color: nextMouse.containsMouse ? Theme.surface : "transparent"
                             border.width: 1
                             border.color: nextMouse.containsMouse ? Theme.border : "transparent"
-                            Text { anchors.centerIn: parent; text: "›"; color: Theme.text; font.family: Theme.font; font.pixelSize: 22 }
-                            MouseArea { id: nextMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: popup.shift(1) }
+                            Text {
+                                anchors.centerIn: parent
+                                text: "›"
+                                color: Theme.text
+                                font.family: Theme.font
+                                font.pixelSize: 22
+                            }
+                            MouseArea {
+                                id: nextMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: popup.shift(1)
+                            }
                         }
                     }
 
@@ -354,23 +411,19 @@ PopupWindow {
                             Rectangle {
                                 required property var modelData
                                 required property int index
-                                readonly property bool selected: popup.showDay
-                                    && modelData.date.toDateString() === popup.selectedDate.toDateString()
+                                readonly property bool selected: popup.showDay && modelData.date.toDateString() === popup.selectedDate.toDateString()
 
                                 Layout.fillWidth: true
                                 Layout.preferredHeight: 34
                                 radius: Theme.radiusSmall
-                                color: selected || (modelData.today && !popup.showDay) ? Theme.accent
-                                     : dayMouse.containsMouse ? Theme.surface2 : "transparent"
+                                color: selected || (modelData.today && !popup.showDay) ? Theme.accent : dayMouse.containsMouse ? Theme.surface2 : "transparent"
                                 border.width: modelData.today && popup.showDay && !selected ? 1 : 0
                                 border.color: Theme.accent
 
                                 Text {
                                     anchors.centerIn: parent
                                     text: modelData.day
-                                    color: selected || (modelData.today && !popup.showDay) ? Theme.accentFg
-                                         : !modelData.current ? Theme.muted
-                                         : index % 7 >= 5 ? Theme.rose : Theme.text
+                                    color: selected || (modelData.today && !popup.showDay) ? Theme.accentFg : !modelData.current ? Theme.muted : index % 7 >= 5 ? Theme.rose : Theme.text
                                     opacity: modelData.current ? 1 : 0.5
                                     font.family: Theme.font
                                     font.pixelSize: Theme.fontSize - 1
@@ -424,11 +477,43 @@ PopupWindow {
                                     color: index === 0 ? Theme.accent : Theme.surface2
                                 }
 
-                                Text { Layout.alignment: Qt.AlignHCenter; text: index === 0 ? "Today" : popup.shortDays[modelData.date.getDay()]; color: index === 0 ? Theme.text : Theme.muted; font.family: Theme.font; font.pixelSize: 11; font.bold: index === 0 }
-                                Text { Layout.alignment: Qt.AlignHCenter; text: Weather.iconFor(modelData.code, true); color: Theme.accent; font.family: Theme.iconFont; font.pixelSize: 21 }
-                                Text { Layout.alignment: Qt.AlignHCenter; text: Math.round(modelData.max) + "°"; color: Theme.text; font.family: Theme.font; font.pixelSize: Theme.fontSize - 2 }
-                                Text { Layout.alignment: Qt.AlignHCenter; text: Math.round(modelData.min) + "°"; color: Theme.muted; font.family: Theme.font; font.pixelSize: 12 }
-                                Text { Layout.alignment: Qt.AlignHCenter; visible: modelData.rain >= 30; text: modelData.rain + "%"; color: Theme.rose; font.family: Theme.font; font.pixelSize: 11 }
+                                Text {
+                                    Layout.alignment: Qt.AlignHCenter
+                                    text: index === 0 ? "Today" : popup.shortDays[modelData.date.getDay()]
+                                    color: index === 0 ? Theme.text : Theme.muted
+                                    font.family: Theme.font
+                                    font.pixelSize: 11
+                                    font.bold: index === 0
+                                }
+                                Text {
+                                    Layout.alignment: Qt.AlignHCenter
+                                    text: Weather.iconFor(modelData.code, true)
+                                    color: Theme.accent
+                                    font.family: Theme.iconFont
+                                    font.pixelSize: 21
+                                }
+                                Text {
+                                    Layout.alignment: Qt.AlignHCenter
+                                    text: Math.round(modelData.max) + "°"
+                                    color: Theme.text
+                                    font.family: Theme.font
+                                    font.pixelSize: Theme.fontSize - 2
+                                }
+                                Text {
+                                    Layout.alignment: Qt.AlignHCenter
+                                    text: Math.round(modelData.min) + "°"
+                                    color: Theme.muted
+                                    font.family: Theme.font
+                                    font.pixelSize: 12
+                                }
+                                Text {
+                                    Layout.alignment: Qt.AlignHCenter
+                                    visible: modelData.rain >= 30
+                                    text: modelData.rain + "%"
+                                    color: Theme.rose
+                                    font.family: Theme.font
+                                    font.pixelSize: 11
+                                }
                             }
                         }
                     }
@@ -454,18 +539,50 @@ PopupWindow {
                             spacing: 6
                             RowLayout {
                                 Layout.fillWidth: true
-                                Text { text: Icons.cpu; color: Theme.accent; font.family: Theme.iconFont; font.pixelSize: Theme.iconSize }
-                                Text { Layout.fillWidth: true; text: "CPU"; color: Theme.text; font.family: Theme.font; font.pixelSize: Theme.fontSize }
-                                Text { text: Math.round(SystemStats.cpu * 100) + "%"; color: Theme.text; font.family: Theme.font; font.pixelSize: Theme.fontSize - 1 }
+                                Text {
+                                    text: Icons.cpu
+                                    color: Theme.accent
+                                    font.family: Theme.iconFont
+                                    font.pixelSize: Theme.iconSize
+                                }
+                                Text {
+                                    Layout.fillWidth: true
+                                    text: "CPU"
+                                    color: Theme.text
+                                    font.family: Theme.font
+                                    font.pixelSize: Theme.fontSize
+                                }
+                                Text {
+                                    text: Math.round(SystemStats.cpu * 100) + "%"
+                                    color: Theme.text
+                                    font.family: Theme.font
+                                    font.pixelSize: Theme.fontSize - 1
+                                }
                             }
                             Rectangle {
                                 Layout.fillWidth: true
                                 height: 3
                                 radius: 0
                                 color: Theme.border
-                                Rectangle { width: parent.width * Math.min(1, SystemStats.cpu); height: parent.height; radius: 0; color: SystemStats.cpu > 0.8 ? Theme.rose : Theme.accent; Behavior on width { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } } }
+                                Rectangle {
+                                    width: parent.width * Math.min(1, SystemStats.cpu)
+                                    height: parent.height
+                                    radius: 0
+                                    color: SystemStats.cpu > 0.8 ? Theme.rose : Theme.accent
+                                    Behavior on width {
+                                        NumberAnimation {
+                                            duration: 200
+                                            easing.type: Easing.OutCubic
+                                        }
+                                    }
+                                }
                             }
-                            Text { text: SystemStats.temp > 0 ? "Temperature: " + SystemStats.temp + " °C" : "Temperature: n/a"; color: Theme.subtext; font.family: Theme.font; font.pixelSize: 12 }
+                            Text {
+                                text: SystemStats.temp > 0 ? "Temperature: " + SystemStats.temp + " °C" : "Temperature: n/a"
+                                color: Theme.subtext
+                                font.family: Theme.font
+                                font.pixelSize: 12
+                            }
                         }
                     }
 
@@ -483,18 +600,50 @@ PopupWindow {
                             spacing: 6
                             RowLayout {
                                 Layout.fillWidth: true
-                                Text { text: Icons.memory; color: Theme.accent; font.family: Theme.iconFont; font.pixelSize: Theme.iconSize }
-                                Text { Layout.fillWidth: true; text: "RAM"; color: Theme.text; font.family: Theme.font; font.pixelSize: Theme.fontSize }
-                                Text { text: Math.round(SystemStats.mem * 100) + "%"; color: Theme.text; font.family: Theme.font; font.pixelSize: Theme.fontSize - 1 }
+                                Text {
+                                    text: Icons.memory
+                                    color: Theme.accent
+                                    font.family: Theme.iconFont
+                                    font.pixelSize: Theme.iconSize
+                                }
+                                Text {
+                                    Layout.fillWidth: true
+                                    text: "RAM"
+                                    color: Theme.text
+                                    font.family: Theme.font
+                                    font.pixelSize: Theme.fontSize
+                                }
+                                Text {
+                                    text: Math.round(SystemStats.mem * 100) + "%"
+                                    color: Theme.text
+                                    font.family: Theme.font
+                                    font.pixelSize: Theme.fontSize - 1
+                                }
                             }
                             Rectangle {
                                 Layout.fillWidth: true
                                 height: 3
                                 radius: 0
                                 color: Theme.border
-                                Rectangle { width: parent.width * Math.min(1, SystemStats.mem); height: parent.height; radius: 0; color: SystemStats.mem > 0.85 ? Theme.rose : Theme.accent; Behavior on width { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } } }
+                                Rectangle {
+                                    width: parent.width * Math.min(1, SystemStats.mem)
+                                    height: parent.height
+                                    radius: 0
+                                    color: SystemStats.mem > 0.85 ? Theme.rose : Theme.accent
+                                    Behavior on width {
+                                        NumberAnimation {
+                                            duration: 200
+                                            easing.type: Easing.OutCubic
+                                        }
+                                    }
+                                }
                             }
-                            Text { text: SystemStats.formatKiB(SystemStats.memUsed) + " / " + SystemStats.formatKiB(SystemStats.memTotal); color: Theme.subtext; font.family: Theme.font; font.pixelSize: 12 }
+                            Text {
+                                text: SystemStats.formatKiB(SystemStats.memUsed) + " / " + SystemStats.formatKiB(SystemStats.memTotal)
+                                color: Theme.subtext
+                                font.family: Theme.font
+                                font.pixelSize: 12
+                            }
                         }
                     }
 
@@ -512,30 +661,73 @@ PopupWindow {
                             spacing: 6
                             RowLayout {
                                 Layout.fillWidth: true
-                                Text { text: Icons.cpu; color: Theme.accent; font.family: Theme.iconFont; font.pixelSize: Theme.iconSize }
-                                Text { Layout.fillWidth: true; text: "GPU"; color: Theme.text; font.family: Theme.font; font.pixelSize: Theme.fontSize }
-                                Text { text: GpuStatus.available ? GpuStatus.utilization + "%" : "n/a"; color: Theme.text; font.family: Theme.font; font.pixelSize: Theme.fontSize - 1 }
+                                Text {
+                                    text: Icons.cpu
+                                    color: Theme.accent
+                                    font.family: Theme.iconFont
+                                    font.pixelSize: Theme.iconSize
+                                }
+                                Text {
+                                    Layout.fillWidth: true
+                                    text: "GPU"
+                                    color: Theme.text
+                                    font.family: Theme.font
+                                    font.pixelSize: Theme.fontSize
+                                }
+                                Text {
+                                    text: GpuStatus.available ? GpuStatus.utilization + "%" : "n/a"
+                                    color: Theme.text
+                                    font.family: Theme.font
+                                    font.pixelSize: Theme.fontSize - 1
+                                }
                             }
                             Rectangle {
                                 Layout.fillWidth: true
                                 height: 3
                                 radius: 0
                                 color: Theme.border
-                                Rectangle { width: parent.width * Math.min(1, GpuStatus.utilization / 100); height: parent.height; radius: 0; color: GpuStatus.running ? Theme.accent : Theme.muted; Behavior on width { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } } }
+                                Rectangle {
+                                    width: parent.width * Math.min(1, GpuStatus.utilization / 100)
+                                    height: parent.height
+                                    radius: 0
+                                    color: GpuStatus.running ? Theme.accent : Theme.muted
+                                    Behavior on width {
+                                        NumberAnimation {
+                                            duration: 200
+                                            easing.type: Easing.OutCubic
+                                        }
+                                    }
+                                }
                             }
-                            Text { text: GpuStatus.summary; color: Theme.subtext; font.family: Theme.font; font.pixelSize: 12; elide: Text.ElideRight; Layout.fillWidth: true }
+                            Text {
+                                text: GpuStatus.summary
+                                color: Theme.subtext
+                                font.family: Theme.font
+                                font.pixelSize: 12
+                                elide: Text.ElideRight
+                                Layout.fillWidth: true
+                            }
                         }
                     }
 
-                    Rectangle { Layout.fillWidth: true; height: 1; color: Theme.border }
+                    Rectangle {
+                        Layout.fillWidth: true
+                        height: 1
+                        color: Theme.border
+                    }
 
-                    Text { visible: !PowerProfile.available; text: "Power profile service unavailable"; color: Theme.muted; font.family: Theme.font; font.pixelSize: Theme.fontSize - 2 }
+                    Text {
+                        visible: !PowerProfile.available
+                        text: "Power profile service unavailable"
+                        color: Theme.muted
+                        font.family: Theme.font
+                        font.pixelSize: Theme.fontSize - 2
+                    }
 
                     Repeater {
                         model: PowerProfile.profiles
                         ListRow {
-                            icon: modelData === "performance" ? Icons.speed
-                                : modelData === "power-saver" ? Icons.leaf : Icons.balance
+                            icon: modelData === "performance" ? Icons.speed : modelData === "power-saver" ? Icons.leaf : Icons.balance
                             title: PowerProfile.pretty(modelData)
                             active: modelData === PowerProfile.current
                             busy: PowerProfile.applying
@@ -543,11 +735,19 @@ PopupWindow {
                         }
                     }
 
-                    Text { visible: PowerProfile.error !== ""; text: PowerProfile.error; color: Theme.danger; font.family: Theme.font; font.pixelSize: Theme.fontSize - 2 }
+                    Text {
+                        visible: PowerProfile.error !== ""
+                        text: PowerProfile.error
+                        color: Theme.danger
+                        font.family: Theme.font
+                        font.pixelSize: Theme.fontSize - 2
+                    }
 
                     RowLayout {
                         Layout.fillWidth: true
-                        Item { Layout.fillWidth: true }
+                        Item {
+                            Layout.fillWidth: true
+                        }
                         TextButton {
                             text: "btop"
                             onClicked: {
@@ -564,7 +764,10 @@ PopupWindow {
                     spacing: 10
                     visible: popup.tab === "notifications"
 
-                    Item { Layout.fillWidth: true; implicitHeight: 16 }
+                    Item {
+                        Layout.fillWidth: true
+                        implicitHeight: 16
+                    }
 
                     Text {
                         Layout.alignment: Qt.AlignHCenter
@@ -592,7 +795,10 @@ PopupWindow {
                         opacity: 0.8
                         wrapMode: Text.Wrap
                     }
-                    Item { Layout.fillWidth: true; implicitHeight: 16 }
+                    Item {
+                        Layout.fillWidth: true
+                        implicitHeight: 16
+                    }
                 }
             }
         }

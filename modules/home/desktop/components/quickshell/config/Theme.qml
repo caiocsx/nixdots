@@ -9,12 +9,7 @@ Singleton {
     id: root
 
     function mix(a, b, t) {
-        return Qt.rgba(
-            a.r + (b.r - a.r) * t,
-            a.g + (b.g - a.g) * t,
-            a.b + (b.b - a.b) * t,
-            1
-        );
+        return Qt.rgba(a.r + (b.r - a.r) * t, a.g + (b.g - a.g) * t, a.b + (b.b - a.b) * t, 1);
     }
 
     function withAlpha(c, alpha) {
@@ -45,9 +40,7 @@ Singleton {
     readonly property color subtext: mix(ink, mutedBase, 0.35)
     readonly property color muted: mutedBase
     readonly property color accent: accentBase
-    readonly property color accentFg: (accentBase.r * 0.299 + accentBase.g * 0.587 + accentBase.b * 0.114) > 0.5
-        ? base
-        : ink
+    readonly property color accentFg: (accentBase.r * 0.299 + accentBase.g * 0.587 + accentBase.b * 0.114) > 0.5 ? base : ink
     readonly property color rose: red
     readonly property color danger: red
     readonly property color warning: yellow

@@ -32,7 +32,8 @@ Singleton {
         stdout: SplitParser {
             onRead: data => {
                 const line = data.trim();
-                if (!line) return;
+                if (!line)
+                    return;
                 try {
                     const j = JSON.parse(line);
                     root.count = parseInt(j.text) || 0;
