@@ -12,6 +12,7 @@ Singleton {
     property string kind: ""
     property var target: null
     property var barWindow: null
+    property bool suppressGrab: false
 
     function show(kind, target, barWindow) {
         closeTimer.stop();
@@ -31,7 +32,8 @@ Singleton {
     }
 
     function close() {
-        if (!root.open && root.closing) return;
+        if (!root.open && root.closing)
+            return;
         root.open = false;
         root.closing = true;
         closeTimer.restart();
@@ -45,6 +47,7 @@ Singleton {
             root.kind = "";
             root.target = null;
             root.barWindow = null;
+            root.suppressGrab = false;
         }
     }
 }

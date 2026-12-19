@@ -22,14 +22,24 @@ PopupWindow {
     readonly property bool requestedOpen: PopupState.open && PopupState.kind !== ""
 
     readonly property string title: ({
-        network: "Network",
-        volume: "Sound",
-        brightness: "Brightness",
-        battery: "Battery",
-        bluetooth: "Bluetooth",
-        window: "Window",
-        tray: "System tray"
-    })[PopupState.kind] ?? PopupState.kind
+            network: "Network",
+            volume: "Sound",
+            brightness: "Brightness",
+            battery: "Battery",
+            bluetooth: "Bluetooth",
+            window: "Window",
+            tray: "System tray"
+        })[PopupState.kind] ?? PopupState.kind
+
+    readonly property real defaultWidth: 340
+    readonly property real contentPreferredWidth: {
+        const item = contentLoader.item;
+        if (item && item.preferredPopupWidth !== undefined)
+            return Number(item.preferredPopupWidth);
+        if (PopupState.kind === "tray")
+            return 120;
+        return defaultWidth;
+    }
 
     function place() {
         const point = target.mapToItem(null, target.width / 2, target.height);
@@ -42,14 +52,14 @@ PopupWindow {
 
     function componentFor(kind) {
         return ({
-            network: networkComponent,
-            volume: audioComponent,
-            brightness: brightnessComponent,
-            battery: batteryComponent,
-            bluetooth: bluetoothComponent,
-            window: windowComponent,
-            tray: trayComponent
-        })[kind] ?? null;
+                network: networkComponent,
+                volume: audioComponent,
+                brightness: brightnessComponent,
+                battery: batteryComponent,
+                bluetooth: bluetoothComponent,
+                window: windowComponent,
+                tray: trayComponent
+            })[kind] ?? null;
     }
 
     function refreshCurrent() {
@@ -59,25 +69,34 @@ PopupWindow {
 
     anchor.window: barWindow
     visible: popup.requestedOpen || popupSurface.opacity > 0
-    implicitWidth: Math.min(340, Math.max(1, barWindow.width - Theme.popupGap * 2))
+    implicitWidth: Math.min(contentPreferredWidth, Math.max(1, barWindow.width - Theme.popupGap * 2))
     implicitHeight: Math.min(560, body.implicitHeight + 24)
     color: "transparent"
 
-    onVisibleChanged: if (visible && popup.requestedOpen) { place(); refreshCurrent(); }
+    onImplicitWidthChanged: if (visible && popup.requestedOpen)
+        place()
+    onVisibleChanged: if (visible && popup.requestedOpen) {
+        place();
+        refreshCurrent();
+    }
 
     Connections {
         target: PopupState
         function onKindChanged() {
-            if (popup.requestedOpen) { popup.place(); popup.refreshCurrent(); }
+            if (popup.requestedOpen) {
+                popup.place();
+                popup.refreshCurrent();
+            }
         }
         function onTargetChanged() {
-            if (popup.requestedOpen) popup.place();
+            if (popup.requestedOpen)
+                popup.place();
         }
     }
 
     HyprlandFocusGrab {
         windows: [popup]
-        active: popup.requestedOpen && popup.visible && PopupState.kind !== "tray"
+        active: popup.requestedOpen && popup.visible && !PopupState.suppressGrab
         onCleared: PopupState.close()
     }
 
@@ -89,10 +108,20 @@ PopupWindow {
         border.color: Theme.border
         clip: true
         opacity: popup.requestedOpen ? 1 : 0
-        Behavior on opacity { NumberAnimation { duration: Theme.animNormal; easing.type: Easing.OutCubic } }
+        Behavior on opacity {
+            NumberAnimation {
+                duration: Theme.animNormal
+                easing.type: Easing.OutCubic
+            }
+        }
         transform: Translate {
             y: popup.requestedOpen ? 0 : -8
-            Behavior on y { NumberAnimation { duration: Theme.animSlow; easing.type: Easing.OutCubic } }
+            Behavior on y {
+                NumberAnimation {
+                    duration: Theme.animSlow
+                    easing.type: Easing.OutCubic
+                }
+            }
         }
 
         Flickable {
@@ -108,11 +137,11 @@ PopupWindow {
             ColumnLayout {
                 id: body
                 width: parent.width
-                spacing: 10
+                spacing: PopupState.kind === "tray" ? 0 : 10
 
                 RowLayout {
                     Layout.fillWidth: true
-                    visible: PopupState.kind !== "network" && PopupState.kind !== "bluetooth"
+                    visible: PopupState.kind !== "network" && PopupState.kind !== "bluetooth" && PopupState.kind !== "tray"
 
                     Text {
                         Layout.fillWidth: true
@@ -126,7 +155,7 @@ PopupWindow {
 
                 Rectangle {
                     Layout.fillWidth: true
-                    visible: PopupState.kind !== "network" && PopupState.kind !== "bluetooth"
+                    visible: PopupState.kind !== "network" && PopupState.kind !== "bluetooth" && PopupState.kind !== "tray"
                     height: 1
                     color: Theme.border
                 }
@@ -135,7 +164,10 @@ PopupWindow {
                     id: contentLoader
                     Layout.fillWidth: true
                     sourceComponent: popup.componentFor(PopupState.kind)
-                    onLoaded: popup.refreshCurrent()
+                    onLoaded: {
+                        popup.refreshCurrent();
+                        popup.place();
+                    }
                 }
             }
 
@@ -144,7 +176,7 @@ PopupWindow {
                 anchors.top: parent.top
                 anchors.bottom: parent.bottom
                 width: 4
-                visible: flick.contentHeight > flick.height && PopupState.kind !== "network"
+                visible: flick.contentHeight > flick.height && PopupState.kind !== "network" && PopupState.kind !== "tray"
                 color: "transparent"
 
                 Rectangle {
@@ -159,11 +191,34 @@ PopupWindow {
         }
     }
 
-    Component { id: networkComponent; NetworkPopup {} }
-    Component { id: bluetoothComponent; BluetoothPopup {} }
-    Component { id: audioComponent; AudioPopup {} }
-    Component { id: brightnessComponent; BrightnessPopup {} }
-    Component { id: batteryComponent; BatteryPopup {} }
-    Component { id: windowComponent; WindowPopup {} }
-    Component { id: trayComponent; TrayPopup { popupWindow: popup } }
+    Component {
+        id: networkComponent
+        NetworkPopup {}
+    }
+    Component {
+        id: bluetoothComponent
+        BluetoothPopup {}
+    }
+    Component {
+        id: audioComponent
+        AudioPopup {}
+    }
+    Component {
+        id: brightnessComponent
+        BrightnessPopup {}
+    }
+    Component {
+        id: batteryComponent
+        BatteryPopup {}
+    }
+    Component {
+        id: windowComponent
+        WindowPopup {}
+    }
+    Component {
+        id: trayComponent
+        TrayPopup {
+            popupWindow: popup
+        }
+    }
 }
