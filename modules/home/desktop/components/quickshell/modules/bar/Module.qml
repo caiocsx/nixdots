@@ -4,6 +4,7 @@ import QtQuick
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Wayland
+import Quickshell.Services.SystemTray
 import qs.config
 import qs.state
 import qs.services
@@ -20,28 +21,28 @@ Item {
     readonly property string arg: spec.split(":")[1] ?? ""
 
     readonly property var components: ({
-        workspaces: workspacesComponent,
-        window: windowComponent,
-        clock: clockComponent,
-        date: dateComponent,
-        datetime: dateTimeComponent,
-        launcher: launcherComponent,
-        power: powerComponent,
-        network: networkComponent,
-        bluetooth: bluetoothComponent,
-        volume: volumeComponent,
-        brightness: brightnessComponent,
-        battery: batteryComponent,
-        notification: notificationComponent,
-        tray: trayComponent,
-        clipboard: clipboardComponent
-    })
+            workspaces: workspacesComponent,
+            window: windowComponent,
+            clock: clockComponent,
+            date: dateComponent,
+            datetime: dateTimeComponent,
+            launcher: launcherComponent,
+            power: powerComponent,
+            network: networkComponent,
+            bluetooth: bluetoothComponent,
+            volume: volumeComponent,
+            brightness: brightnessComponent,
+            battery: batteryComponent,
+            notification: notificationComponent,
+            tray: trayComponent,
+            clipboard: clipboardComponent
+        })
 
     visible: ({
-        bluetooth: Bluetooth.available,
-        brightness: Config.brightnessAvailable && Brightness.available,
-        battery: Config.batteryAvailable && Battery.available
-    })[kind] ?? true
+            bluetooth: Bluetooth.available,
+            brightness: Config.brightnessAvailable && Brightness.available,
+            battery: Config.batteryAvailable && Battery.available
+        })[kind] ?? true
 
     implicitWidth: frame.implicitWidth
     implicitHeight: frame.implicitHeight
@@ -128,14 +129,11 @@ Item {
         id: networkComponent
         BarItem {
             id: networkItem
-            icon: Network.ethConnected
-                ? Icons.ethernet
-                : Network.ssid !== ""
-                    ? Icons.wifiStrength[Math.min(4, Math.floor(Network.wifiSignal / 20))]
-                    : (!Network.hasWifi && Network.ethDevice !== "" ? Icons.ethernet : Icons.wifiOff)
+            icon: Network.ethConnected ? Icons.ethernet : Network.ssid !== "" ? Icons.wifiStrength[Math.min(4, Math.floor(Network.wifiSignal / 20))] : (!Network.hasWifi && Network.ethDevice !== "" ? Icons.ethernet : Icons.wifiOff)
             dimmed: !Network.online
             onClicked: PopupState.toggle("network", networkItem, root.window)
-            onMiddleClicked: if (Network.hasWifi) Network.toggle()
+            onMiddleClicked: if (Network.hasWifi)
+                Network.toggle()
         }
     }
 
@@ -143,9 +141,7 @@ Item {
         id: bluetoothComponent
         BarItem {
             id: bluetoothItem
-            icon: !Bluetooth.powered
-                ? Icons.bluetoothOff
-                : Bluetooth.device !== "" ? Icons.bluetoothOn : Icons.bluetooth
+            icon: !Bluetooth.powered ? Icons.bluetoothOff : Bluetooth.device !== "" ? Icons.bluetoothOn : Icons.bluetooth
             dimmed: !Bluetooth.powered
             onClicked: PopupState.toggle("bluetooth", bluetoothItem, root.window)
             onMiddleClicked: Bluetooth.toggle()
@@ -177,14 +173,9 @@ Item {
         BarItem {
             id: batteryItem
             visible: Config.batteryAvailable && Battery.available
-            icon: Battery.percent <= 10 && !Battery.charging
-                ? Icons.batteryAlert
-                : Icons.batteryForLevel(Battery.percent, Battery.charging)
+            icon: Battery.percent <= 10 && !Battery.charging ? Icons.batteryAlert : Icons.batteryForLevel(Battery.percent, Battery.charging)
             label: Battery.percent + "%"
-            iconColor: Battery.charging && Battery.percent <= 20 ? Theme.green
-                : Battery.percent <= 10 && !Battery.charging ? Theme.danger
-                : Battery.percent <= 20 && !Battery.charging ? Theme.warning
-                : Theme.text
+            iconColor: Battery.charging && Battery.percent <= 20 ? Theme.green : Battery.percent <= 10 && !Battery.charging ? Theme.danger : Battery.percent <= 20 && !Battery.charging ? Theme.warning : Theme.text
             onClicked: PopupState.toggle("battery", batteryItem, root.window)
         }
     }
@@ -194,15 +185,15 @@ Item {
         BarItem {
             id: notificationItem
             icon: ({
-                "notification": Icons.bellBadge,
-                "none": Icons.bellOutline,
-                "dnd-notification": Icons.bellSleep,
-                "dnd-none": Icons.bellOff,
-                "inhibited-notification": Icons.bellOff,
-                "inhibited-none": Icons.bellOff,
-                "dnd-inhibited-notification": Icons.bellOff,
-                "dnd-inhibited-none": Icons.bellOff
-            })[Notifications.alt] ?? Icons.bellOutline
+                    "notification": Icons.bellBadge,
+                    "none": Icons.bellOutline,
+                    "dnd-notification": Icons.bellSleep,
+                    "dnd-none": Icons.bellOff,
+                    "inhibited-notification": Icons.bellOff,
+                    "inhibited-none": Icons.bellOff,
+                    "dnd-inhibited-notification": Icons.bellOff,
+                    "dnd-inhibited-none": Icons.bellOff
+                })[Notifications.alt] ?? Icons.bellOutline
             label: Notifications.count > 0 ? String(Notifications.count) : ""
             iconColor: Notifications.count > 0 && !Notifications.dnd ? Theme.accent : Theme.text
             dimmed: Notifications.dnd
@@ -222,37 +213,12 @@ Item {
 
     Component {
         id: trayComponent
-        RowLayout {
-            id: trayRoot
-            property bool expanded: false
-            readonly property bool hasItems: tray.hasItems
-            spacing: trayRoot.expanded && tray.hasItems ? 4 : 0
-
-            onHasItemsChanged: if (!hasItems) expanded = false
-
-            BarItem {
-                visible: trayRoot.hasItems
-                icon: trayRoot.expanded ? Icons.chevronRight : Icons.chevronLeft
-                onClicked: trayRoot.expanded = !trayRoot.expanded
-            }
-
-            Item {
-                clip: true
-                visible: opacity > 0
-                opacity: trayRoot.expanded && trayRoot.hasItems ? 1 : 0
-                implicitWidth: trayRoot.expanded && trayRoot.hasItems ? tray.implicitWidth : 0
-                implicitHeight: tray.implicitHeight
-
-                Behavior on implicitWidth { NumberAnimation { duration: Theme.animSlide; easing.type: Easing.InOutCubic } }
-                Behavior on opacity { NumberAnimation { duration: Theme.animSlow; easing.type: Easing.InOutCubic } }
-
-                Tray {
-                    id: tray
-                    anchors.verticalCenter: parent.verticalCenter
-                    anchors.left: parent.left
-                    window: root.window
-                }
-            }
+        BarItem {
+            id: trayItem
+            readonly property bool hasItems: SystemTray.items.values.length > 0
+            visible: hasItems
+            icon: (PopupState.open && PopupState.kind === "tray") ? "" : ""
+            onClicked: PopupState.toggle("tray", trayItem, root.window)
         }
     }
 

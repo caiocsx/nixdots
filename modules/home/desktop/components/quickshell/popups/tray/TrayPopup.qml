@@ -5,57 +5,84 @@ import Quickshell.Services.SystemTray
 import Quickshell.Widgets
 import qs.config
 import qs.state
-import qs.services
+import qs.components
 
 ColumnLayout {
+    id: root
     property var popupWindow: null
-    spacing: 6
 
-    Repeater {
-        id: trayRepeater
-        model: SystemTray.items
+    readonly property int iconCell: 24
+    readonly property int iconGap: 8
+    readonly property int maxCols: 5
+    readonly property int itemCount: SystemTray.items.values.length
+    readonly property int cols: Math.max(1, Math.min(itemCount, maxCols))
+    readonly property int preferredPopupWidth: Math.max(96, cols * iconCell + Math.max(0, cols - 1) * iconGap + 24)
 
-        Rectangle {
-            id: itemRow
-            required property var modelData
-            readonly property bool hasMenu: !!modelData.hasMenu
-            Layout.fillWidth: true
-            implicitHeight: 40
-            radius: Theme.radiusSmall
-            color: mouse.containsMouse ? Theme.surface : "transparent"
+    spacing: 0
 
-            function openMenu() {
-                if (!hasMenu) return;
-                const p = itemRow.mapToItem(null, 0, itemRow.height);
-                menu.anchor.rect.x = p.x;
-                menu.anchor.rect.y = p.y;
-                menu.anchor.rect.width = itemRow.width;
-                menu.anchor.rect.height = 6;
-                menu.open();
-            }
+    TrayMenu {
+        id: trayMenu
+        onVisibleChanged: PopupState.suppressGrab = visible
+    }
+
+    Flow {
+        id: trayFlow
+        Layout.fillWidth: true
+        Layout.preferredWidth: root.cols * root.iconCell + Math.max(0, root.cols - 1) * root.iconGap
+        spacing: root.iconGap
+
+        Repeater {
+            id: trayRepeater
+            model: SystemTray.items
 
             MouseArea {
-                id: mouse
-                anchors.fill: parent
+                id: item
+                required property SystemTrayItem modelData
+
+                width: root.iconCell
+                height: root.iconCell
                 hoverEnabled: true
-                acceptedButtons: Qt.LeftButton | Qt.RightButton
+                acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
                 cursorShape: Qt.PointingHandCursor
-                onClicked: m => {
-                    if (m.button === Qt.RightButton || itemRow.modelData.onlyMenu) itemRow.openMenu();
-                    else { itemRow.modelData.activate(); PopupState.close(); }
+
+                function openMenu() {
+                    if (!modelData.hasMenu)
+                        return;
+                    trayMenu.openAt(item, popupWindow, modelData.menu);
                 }
+
+                onClicked: mouse => {
+                    if (mouse.button === Qt.RightButton || modelData.onlyMenu)
+                        openMenu();
+                    else if (mouse.button === Qt.MiddleButton)
+                        modelData.secondaryActivate();
+                    else
+                        modelData.activate();
+                }
+
                 onWheel: wheel => {
                     const horizontal = Math.abs(wheel.angleDelta.x) > Math.abs(wheel.angleDelta.y);
-                    itemRow.modelData.scroll(horizontal ? wheel.angleDelta.x : wheel.angleDelta.y, horizontal);
+                    modelData.scroll(horizontal ? wheel.angleDelta.x : wheel.angleDelta.y, horizontal);
+                }
+
+                IconImage {
+                    anchors.centerIn: parent
+                    width: 16
+                    height: 16
+                    source: item.modelData.icon
+                    opacity: item.containsMouse ? 1 : 0.85
                 }
             }
-
-            IconImage { anchors.left: parent.left; anchors.leftMargin: 10; anchors.verticalCenter: parent.verticalCenter; width: 18; height: 18; source: itemRow.modelData.icon }
-            Text { anchors.left: parent.left; anchors.leftMargin: 36; anchors.right: parent.right; anchors.rightMargin: 10; anchors.verticalCenter: parent.verticalCenter; text: itemRow.modelData.title || itemRow.modelData.id; color: Theme.text; font.family: Theme.font; font.pixelSize: Theme.fontSize - 1; elide: Text.ElideRight }
-
-            QsMenuAnchor { id: menu; menu: itemRow.modelData.menu; anchor.window: popupWindow; anchor.edges: Edges.Bottom | Edges.Left; anchor.gravity: Edges.Bottom | Edges.Right }
         }
     }
 
-    Text { Layout.fillWidth: true; visible: trayRepeater.count === 0; text: "No tray items"; color: Theme.muted; font.family: Theme.font; font.pixelSize: 12; horizontalAlignment: Text.AlignHCenter }
+    Text {
+        Layout.fillWidth: true
+        visible: trayRepeater.count === 0
+        text: "No tray items"
+        color: Theme.muted
+        font.family: Theme.font
+        font.pixelSize: 12
+        horizontalAlignment: Text.AlignHCenter
+    }
 }
