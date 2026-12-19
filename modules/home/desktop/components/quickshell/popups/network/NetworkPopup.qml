@@ -168,23 +168,15 @@ ColumnLayout {
             readonly property bool selected: root.selectedSsid === modelData.ssid
             Layout.fillWidth: true
             implicitHeight: knownCol.implicitHeight + 14
-            radius: Theme.radiusSmall
-            color: modelData.active ? Theme.surface : (selected || knownMouse.containsMouse ? Theme.surface : "transparent")
-            border.width: modelData.active ? 1 : 0
-            border.color: modelData.active ? Theme.border : "transparent"
-            MouseArea {
-                id: knownMouse
-                anchors.fill: parent
-                hoverEnabled: true
-                acceptedButtons: Qt.NoButton
-            }
+            color: "transparent"
 
             ColumnLayout {
                 id: knownCol
                 anchors.left: parent.left
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
-                anchors.margins: 8
+                anchors.leftMargin: 8
+                anchors.rightMargin: 0
                 spacing: 6
                 RowLayout {
                     Layout.fillWidth: true

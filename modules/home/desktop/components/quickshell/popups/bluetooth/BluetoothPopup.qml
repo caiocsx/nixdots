@@ -87,10 +87,7 @@ ColumnLayout {
             required property var modelData
             Layout.fillWidth: true
             implicitHeight: pairedCol.implicitHeight + 14
-            radius: Theme.radiusSmall
-            color: modelData.connected ? Theme.surface : (pMouse.containsMouse ? Theme.surface : "transparent")
-            border.width: modelData.connected ? 1 : 0
-            border.color: modelData.connected ? Theme.border : "transparent"
+            color: "transparent"
             MouseArea {
                 id: pMouse
                 anchors.fill: parent
@@ -103,7 +100,8 @@ ColumnLayout {
                 anchors.left: parent.left
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
-                anchors.margins: 8
+                anchors.leftMargin: 8
+                anchors.rightMargin: 0
                 spacing: 2
                 RowLayout {
                     Layout.fillWidth: true
