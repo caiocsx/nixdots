@@ -31,6 +31,8 @@ Singleton {
     property bool scanning: false
     property string connecting: ""
     property string error: ""
+    property string connectErrorSsid: ""
+    property string connectError: ""
     property bool scanAfterStatus: false
 
     function fields(value, separator) {
@@ -78,9 +80,17 @@ Singleton {
             return;
         error = "";
         scanning = true;
+        scanProc.manual = !!force;
         scanProc.stderrText = "";
         scanProc.command = ["sh", "-c", scanScript, "sh", force ? "yes" : "auto"];
         scanProc.running = true;
+    }
+
+    function clearConnectError(ssid) {
+        if (!ssid || connectErrorSsid === ssid) {
+            connectErrorSsid = "";
+            connectError = "";
+        }
     }
 
     function connect(net, password) {
@@ -91,7 +101,11 @@ Singleton {
             return;
         }
         error = "";
+        clearConnectError(net.ssid);
         connecting = net.ssid;
+        connectProc.targetSsid = net.ssid;
+        connectProc.wasKnown = !!net.known;
+        connectProc.wasPasswordAttempt = !!(net.secure && !net.known && (password ?? ""));
         connectProc.errorText = "";
         connectProc.command = net.known ? (wifiDevice ? ["nmcli", "--wait", "30", "connection", "up", "uuid", net.uuid, "ifname", wifiDevice] : ["nmcli", "--wait", "30", "connection", "up", "uuid", net.uuid]) : net.secure ? (wifiDevice ? ["nmcli", "--wait", "30", "device", "wifi", "connect", net.ssid, "password", password, "ifname", wifiDevice] : ["nmcli", "--wait", "30", "device", "wifi", "connect", net.ssid, "password", password]) : (wifiDevice ? ["nmcli", "--wait", "30", "device", "wifi", "connect", net.ssid, "ifname", wifiDevice] : ["nmcli", "--wait", "30", "device", "wifi", "connect", net.ssid]);
         connectProc.running = true;
@@ -192,6 +206,7 @@ Singleton {
     Process {
         id: scanProc
         property string stderrText: ""
+        property bool manual: false
         stdout: StdioCollector {
             onStreamFinished: {
                 const saved = {};
@@ -219,14 +234,15 @@ Singleton {
                     if (!name)
                         continue;
                     const sec = f[2];
+                    const suppressed = root.connectErrorSsid !== "" && name === root.connectErrorSsid;
                     const item = {
                         ssid: name,
                         signal: parseInt(f[1]) || 0,
                         security: !sec || sec === "--" ? "Open network" : sec,
                         secure: !!sec && sec !== "--",
                         active: f[0].trim() === "*",
-                        known: saved[name] !== undefined,
-                        uuid: saved[name] ?? ""
+                        known: !suppressed && saved[name] !== undefined,
+                        uuid: suppressed ? "" : (saved[name] ?? "")
                     };
                     if (!aps[name] || item.active || (!aps[name].active && item.signal > aps[name].signal))
                         aps[name] = item;
@@ -239,7 +255,7 @@ Singleton {
         }
         onExited: (code, status) => {
             root.scanning = false;
-            if (code !== 0)
+            if (code !== 0 && scanProc.manual)
                 root.error = stderrText.split("\n").slice(-1)[0] || "Wi-Fi scan failed.";
         }
     }
@@ -247,13 +263,60 @@ Singleton {
     Process {
         id: connectProc
         property string errorText: ""
+        property string targetSsid: ""
+        property bool wasKnown: false
+        property bool wasPasswordAttempt: false
         stderr: StdioCollector {
             onStreamFinished: connectProc.errorText = text.trim()
         }
         onExited: (code, status) => {
+            const ssid = targetSsid;
+            const wasPasswordAttempt = connectProc.wasPasswordAttempt;
             root.connecting = "";
-            if (code !== 0)
-                root.error = errorText.split("\n").slice(-1)[0] || "Could not connect to the selected network.";
+            if (code !== 0) {
+                const details = errorText.split("\n").filter(Boolean).slice(-1)[0] || "Could not connect to the selected network.";
+                if (wasPasswordAttempt) {
+                    // Wrong password / failed password attempt: show inline error and
+                    // remove any saved profile NM may have created for this SSID so it
+                    // doesn't appear under "Known Networks".
+                    root.connectErrorSsid = ssid;
+                    root.connectError = "Wrong password";
+                    // Optimistically hide it from Known Networks immediately.
+                    root.networks = root.networks.map(n => n.ssid === ssid ? Object.assign({}, n, {
+                            known: false,
+                            uuid: "",
+                            active: false
+                        }) : n);
+                    cleanupWrongProc.ssid = ssid;
+                    cleanupWrongProc.command = ["sh", "-c", "ssid=\"$1\"; " + "cleanup_once() { " + "  nmcli -t -f UUID,TYPE connection show 2>/dev/null | while IFS=: read -r uuid type; do " + "    case \"$type\" in 802-11-wireless|wifi) " + "      name=$(nmcli -g 802-11-wireless.ssid connection show uuid \"$uuid\" 2>/dev/null || true); " + "      if [ \"$name\" = \"$ssid\" ]; then " + "        nmcli -t -f UUID,DEVICE connection show --active 2>/dev/null | grep -Fxq \"$uuid\" && continue; " + "        nmcli connection delete uuid \"$uuid\" >/dev/null 2>&1 || true; " + "      fi ;; " + "    esac; " + "  done; " + "  nmcli -t -f NAME,TYPE connection show 2>/dev/null | while IFS=: read -r name type; do " + "    case \"$type\" in 802-11-wireless|wifi) " + "      if [ \"$name\" = \"$ssid\" ]; then nmcli connection delete id \"$name\" >/dev/null 2>&1 || true; fi ;; " + "    esac; " + "  done; " + "}; " + "sleep 0.5; cleanup_once; sleep 1; cleanup_once; sleep 2; cleanup_once", "sh", ssid];
+                    cleanupWrongProc.running = true;
+                    return;
+                } else {
+                    root.error = details;
+                }
+            } else {
+                root.clearConnectError(ssid);
+            }
+            root.refresh();
+            root.scan(false);
+        }
+    }
+
+    Process {
+        id: cleanupWrongProc
+        property string ssid: ""
+        onExited: (code, status) => {
+            root.refresh();
+            root.scan(false);
+            cleanupRefreshTimer.restart();
+        }
+    }
+
+    Timer {
+        id: cleanupRefreshTimer
+        interval: 1500
+        repeat: false
+        onTriggered: {
             root.refresh();
             root.scan(false);
         }

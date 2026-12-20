@@ -291,6 +291,31 @@ ColumnLayout {
             required property var modelData
             readonly property bool selected: root.selectedSsid === modelData.ssid
             readonly property bool needsPassword: modelData.secure && !modelData.known && !modelData.active
+            readonly property bool connectingThis: Network.connecting === modelData.ssid
+            readonly property string connectError: Network.connectErrorSsid === modelData.ssid ? Network.connectError : ""
+            onConnectErrorChanged: {
+                if (connectError !== "") {
+                    passInput.text = "";
+                    root.showPassword = false;
+                    wrongPasswordTimer.restart();
+                } else {
+                    wrongPasswordTimer.stop();
+                    passInput.text = "";
+                }
+            }
+            Timer {
+                id: wrongPasswordTimer
+                interval: 3000
+                repeat: false
+                onTriggered: {
+                    if (netCard.connectError !== "") {
+                        Network.clearConnectError(netCard.modelData.ssid);
+                        passInput.text = "";
+                        if (netCard.selected)
+                            Qt.callLater(() => passInput.forceActiveFocus());
+                    }
+                }
+            }
             Layout.fillWidth: true
             implicitHeight: netCol.implicitHeight + 14
             radius: Theme.radiusSmall
@@ -314,7 +339,7 @@ ColumnLayout {
                     spacing: 8
                     Text {
                         text: Icons.wifiStrength[Math.min(4, Math.floor(netCard.modelData.signal / 20))]
-                        color: Theme.subtext
+                        color: netCard.connectError !== "" ? Theme.danger : Theme.subtext
                         font.family: Theme.iconFont
                         font.pixelSize: 16
                     }
@@ -346,11 +371,11 @@ ColumnLayout {
                         implicitHeight: 30
                         radius: Theme.radiusSmall
                         color: Theme.bg
-                        border.color: passInput.activeFocus ? Theme.subtext : Theme.border
+                        border.color: netCard.connectError !== "" ? Theme.danger : (passInput.activeFocus ? Theme.subtext : Theme.border)
                         RowLayout {
                             anchors.fill: parent
                             anchors.leftMargin: 8
-                            anchors.rightMargin: 4
+                            anchors.rightMargin: (netCard.connectingThis || netCard.connectError !== "") ? 8 : 4
                             spacing: 4
                             Item {
                                 Layout.fillWidth: true
@@ -359,34 +384,51 @@ ColumnLayout {
                                     id: passInput
                                     anchors.fill: parent
                                     verticalAlignment: TextInput.AlignVCenter
+                                    visible: !netCard.connectingThis && netCard.connectError === ""
                                     color: Theme.text
                                     selectionColor: Theme.selectionBg
                                     selectedTextColor: Theme.selectionFg
                                     font.family: Theme.font
                                     font.pixelSize: Theme.fontSize - 1
+                                    font.letterSpacing: root.showPassword ? 0 : 4
                                     echoMode: root.showPassword ? TextInput.Normal : TextInput.Password
                                     selectByMouse: true
                                     clip: true
-                                    onVisibleChanged: if (visible && netCard.selected)
+                                    enabled: !netCard.connectingThis
+                                    onTextChanged: {
+                                        if (text.length > 0)
+                                            Network.clearConnectError(netCard.modelData.ssid);
+                                    }
+                                    onVisibleChanged: if (visible && netCard.selected && !netCard.connectingThis)
                                         Qt.callLater(() => passInput.forceActiveFocus())
                                     onAccepted: {
-                                        if (text.length > 0) {
+                                        if (!netCard.connectingThis && text.length > 0)
                                             Network.connect(netCard.modelData, text);
-                                            text = "";
-                                        }
                                     }
                                 }
                                 Text {
                                     anchors.fill: parent
                                     verticalAlignment: TextInput.AlignVCenter
-                                    visible: passInput.text === ""
+                                    visible: !netCard.connectingThis && netCard.connectError === "" && passInput.text === ""
                                     text: "Password"
                                     color: Theme.muted
                                     font.family: Theme.font
                                     font.pixelSize: Theme.fontSize - 1
+                                    elide: Text.ElideRight
+                                }
+                                Text {
+                                    anchors.fill: parent
+                                    verticalAlignment: TextInput.AlignVCenter
+                                    visible: netCard.connectingThis || netCard.connectError !== ""
+                                    text: netCard.connectingThis ? "Connecting..." : netCard.connectError
+                                    color: netCard.connectError !== "" ? Theme.danger : Theme.muted
+                                    font.family: Theme.font
+                                    font.pixelSize: Theme.fontSize - 1
+                                    elide: Text.ElideRight
                                 }
                             }
                             Text {
+                                visible: !netCard.connectingThis && netCard.connectError === ""
                                 text: root.showPassword ? Icons.eyeOff : Icons.eye
                                 color: eyeMouse.containsMouse ? Theme.text : Theme.muted
                                 font.family: Theme.iconFont
@@ -406,21 +448,23 @@ ColumnLayout {
                     TextButton {
                         visible: !netCard.needsPassword
                         Layout.fillWidth: true
-                        text: "Open network"
+                        text: netCard.connectingThis ? "Connecting..." : "Open network"
                         enabled: false
                     }
                     TextButton {
-                        text: Network.connecting === netCard.modelData.ssid ? "…" : Icons.check
+                        visible: !netCard.connectingThis && netCard.connectError === ""
+                        text: Icons.check
                         primary: true
                         enabled: Network.connecting === "" && !Network.busy && (!netCard.needsPassword || passInput.text.length > 0)
                         onClicked: {
                             Network.connect(netCard.modelData, passInput.text);
-                            passInput.text = "";
                         }
                     }
                     TextButton {
+                        visible: !netCard.connectingThis && netCard.connectError === ""
                         text: Icons.close
                         onClicked: {
+                            Network.clearConnectError(netCard.modelData.ssid);
                             root.selectedSsid = "";
                             passInput.text = "";
                             root.showPassword = false;
@@ -435,6 +479,8 @@ ColumnLayout {
                 cursorShape: Qt.PointingHandCursor
                 onClicked: {
                     if (netCard.selected) {
+                        if (netCard.connectingThis || netCard.connectError !== "")
+                            return;
                         root.selectedSsid = "";
                         root.showPassword = false;
                     } else {
