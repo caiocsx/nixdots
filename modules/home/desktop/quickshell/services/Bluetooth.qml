@@ -170,9 +170,7 @@ Singleton {
                     retryVerifyTimer.restart();
                     return;
                 }
-                root.error = action === "pair"
-                    ? "Pairing failed. Make sure the device is in pairing mode and bt-agent is running."
-                    : "Could not connect to the device.";
+                root.error = action === "pair" ? "Pairing failed. Make sure the device is in pairing mode and bt-agent is running." : "Could not connect to the device.";
             }
             clearPendingAction();
         }
