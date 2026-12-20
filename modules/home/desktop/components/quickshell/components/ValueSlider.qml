@@ -23,13 +23,15 @@ ColumnLayout {
     readonly property bool dragging: area.pressed
     readonly property int shown: dragging ? dragValue : value
     readonly property real ratio: (shown - from) / Math.max(1, to - from)
+    property bool showHeader: true
 
     Layout.fillWidth: true
-    spacing: 6
+    spacing: showHeader ? 6 : 0
     opacity: enabled ? 1 : 0.4
 
     RowLayout {
         Layout.fillWidth: true
+        visible: root.showHeader
 
         Text {
             Layout.fillWidth: true
