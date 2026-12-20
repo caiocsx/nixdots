@@ -161,7 +161,7 @@ ColumnLayout {
     }
 
     Repeater {
-        model: Network.knownNetworks
+        model: Network.enabled ? Network.knownNetworks : []
         delegate: Rectangle {
             id: knownCard
             required property var modelData
@@ -264,25 +264,6 @@ ColumnLayout {
         }
     }
 
-    Rectangle {
-        Layout.fillWidth: true
-        visible: Network.hasWifi && (!Network.enabled || (Network.otherNetworks.length === 0 && Network.knownNetworks.length === 0))
-        implicitHeight: emptyNet.implicitHeight + 24
-        color: "transparent"
-        border.color: Theme.border
-        radius: Theme.radiusSmall
-        Text {
-            id: emptyNet
-            anchors.fill: parent
-            anchors.margins: 10
-            text: !Network.enabled ? "Turn Wi-Fi on to find nearby networks." : Network.scanning ? "Scanning for nearby networks…" : "No networks found."
-            color: Theme.muted
-            font.family: Theme.font
-            font.pixelSize: 12
-            horizontalAlignment: Text.AlignHCenter
-            wrapMode: Text.Wrap
-        }
-    }
 
     Repeater {
         model: Network.otherNetworks
