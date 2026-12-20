@@ -8,7 +8,7 @@ ColumnLayout {
     spacing: 10
 
     function refresh() {
-        Bluetooth.refresh();
+        Bluetooth.refresh(true);
     }
 
     RowLayout {
@@ -70,7 +70,7 @@ ColumnLayout {
 
     RowLayout {
         Layout.fillWidth: true
-        visible: Bluetooth.powered
+        visible: Bluetooth.powered && Bluetooth.pairedDevices.length > 0
         Text {
             Layout.fillWidth: true
             text: "PAIRED DEVICES"
@@ -127,15 +127,24 @@ ColumnLayout {
                         }
                         Text {
                             Layout.fillWidth: true
-                            text: modelData.connected ? (modelData.battery ? "Connected · " + modelData.battery + "%" : "Connected") : "Paired"
-                            color: modelData.connected ? Theme.accent : Theme.muted
+                            text: {
+                                if (Bluetooth.pending === modelData.mac) {
+                                    if (Bluetooth.pendingAction === "pair") return "Pairing…";
+                                    if (Bluetooth.pendingAction === "connect") return "Connecting…";
+                                    if (Bluetooth.pendingAction === "disconnect") return "Disconnecting…";
+                                    if (Bluetooth.pendingAction === "forget") return "Removing…";
+                                    return "Working…";
+                                }
+                                return modelData.connected ? (modelData.battery ? "Connected · " + modelData.battery + "%" : "Connected") : "Paired";
+                            }
+                            color: (Bluetooth.pending === modelData.mac || modelData.connected) ? Theme.accent : Theme.muted
                             font.family: Theme.font
                             font.pixelSize: 10
                             elide: Text.ElideRight
                         }
                     }
                     TextButton {
-                        text: Bluetooth.pending === modelData.mac ? "…" : (modelData.connected ? "Disconnect" : "Connect")
+                        text: (modelData.connected ? "Disconnect" : "Connect")
                         enabled: Bluetooth.pending === "" && Bluetooth.powered
                         primary: !modelData.connected
                         onClicked: Bluetooth.toggleDevice(modelData)
@@ -150,17 +159,6 @@ ColumnLayout {
         }
     }
 
-    Text {
-        Layout.fillWidth: true
-        visible: Bluetooth.powered && Bluetooth.pairedDevices.length === 0
-        text: "No paired devices."
-        color: Theme.muted
-        font.family: Theme.font
-        font.pixelSize: 12
-        horizontalAlignment: Text.AlignHCenter
-        Layout.topMargin: 4
-        Layout.bottomMargin: 4
-    }
 
     RowLayout {
         Layout.fillWidth: true
@@ -174,7 +172,7 @@ ColumnLayout {
             font.letterSpacing: 1.2
         }
         TextButton {
-            text: Bluetooth.scanning ? "Scanning…" : Icons.refresh + " Scan"
+            text: Icons.refresh
             enabled: Bluetooth.powered && !Bluetooth.scanning && !Bluetooth.busy
             onClicked: Bluetooth.scan()
         }
@@ -199,14 +197,17 @@ ColumnLayout {
             required property var modelData
             Layout.fillWidth: true
             visible: Bluetooth.powered
-            implicitHeight: 34
+            implicitHeight: (Bluetooth.pending === modelData.mac && Bluetooth.pendingAction === "pair") ? 42 : 34
             radius: Theme.radiusSmall
             color: nMouse.containsMouse ? Theme.surface : "transparent"
+
             MouseArea {
                 id: nMouse
                 anchors.fill: parent
                 hoverEnabled: true
-                acceptedButtons: Qt.NoButton
+                cursorShape: Qt.PointingHandCursor
+                enabled: Bluetooth.pending === "" && Bluetooth.powered
+                onClicked: Bluetooth.toggleDevice(modelData)
             }
 
             RowLayout {
@@ -220,19 +221,26 @@ ColumnLayout {
                     font.family: Theme.iconFont
                     font.pixelSize: 16
                 }
-                Text {
+                ColumnLayout {
                     Layout.fillWidth: true
-                    text: modelData.name
-                    color: Theme.text
-                    font.family: Theme.font
-                    font.pixelSize: Theme.fontSize - 1
-                    elide: Text.ElideRight
-                }
-                TextButton {
-                    text: Bluetooth.pending === modelData.mac ? "…" : "Pair"
-                    enabled: Bluetooth.pending === "" && Bluetooth.powered
-                    primary: true
-                    onClicked: Bluetooth.toggleDevice(modelData)
+                    spacing: 1
+                    Text {
+                        Layout.fillWidth: true
+                        text: modelData.name
+                        color: Theme.text
+                        font.family: Theme.font
+                        font.pixelSize: Theme.fontSize - 1
+                        elide: Text.ElideRight
+                    }
+                    Text {
+                        visible: Bluetooth.pending === modelData.mac && Bluetooth.pendingAction === "pair"
+                        Layout.fillWidth: true
+                        text: "Pairing…"
+                        color: Theme.accent
+                        font.family: Theme.font
+                        font.pixelSize: 10
+                        elide: Text.ElideRight
+                    }
                 }
             }
         }

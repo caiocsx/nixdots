@@ -14,7 +14,8 @@ Singleton {
     property bool powered: false
     property string device: ""        // name of the first connected device
     property var devices: []          // [{ mac, name, connected, paired, battery }]
-    property string pending: ""       // MAC currently being connected/disconnected
+    property string pending: ""       // MAC currently being acted on
+    property string pendingAction: ""
     property bool busy: false
     property bool scanning: false
     property string error: ""
@@ -26,11 +27,16 @@ Singleton {
     property bool postActionStatusPending: false
     property bool statusRefreshQueued: false
     property int verifyRetries: 0
+    property bool scanAfterStatus: false
 
-    readonly property var pairedDevices: devices.filter(d => d.paired || d.connected)
-    readonly property var nearbyDevices: devices.filter(d => !d.paired && !d.connected)
+    // Keep a device being paired visible in "Nearby" until it actually connects,
+    // so BlueZ's transient paired state doesn't make it jump/look connected.
+    readonly property var pairedDevices: devices.filter(d => (d.paired || d.connected) && !(pending === d.mac && pendingAction === "pair" && !d.connected))
+    readonly property var nearbyDevices: devices.filter(d => (!d.paired && !d.connected) || (pending === d.mac && pendingAction === "pair" && !d.connected))
 
-    function refresh() {
+    function refresh(withScan) {
+        if (withScan)
+            scanAfterStatus = true;
         if (statusProc.running) {
             statusRefreshQueued = true;
             return;
@@ -74,6 +80,7 @@ Singleton {
         pending = d.mac;
         lastMac = d.mac;
         lastAction = d.connected ? "disconnect" : (d.paired ? "connect" : "pair");
+        pendingAction = lastAction;
         verifyAfterRefresh = true;
         postActionStatusPending = false;
         verifyRetries = 0;
@@ -89,6 +96,7 @@ Singleton {
         pending = d.mac;
         lastMac = d.mac;
         lastAction = "forget";
+        pendingAction = "forget";
         verifyAfterRefresh = true;
         postActionStatusPending = false;
         verifyRetries = 0;
@@ -163,7 +171,8 @@ Singleton {
             return;
         }
         if (action === "connect" || action === "pair") {
-            if (!d || !d.connected) {
+            const ok = action === "pair" ? !!(d && (d.paired || d.connected)) : !!(d && d.connected);
+            if (!ok) {
                 if (verifyRetries < 1) {
                     verifyRetries++;
                     verifyAfterRefresh = true;
@@ -191,7 +200,7 @@ Singleton {
                 const map = {};
                 const connected = {};
                 const batteries = {};
-                for (const l of lines) {
+                                for (const l of lines) {
                     if (l.startsWith("B|")) {
                         const parts = l.split("|");
                         if (parts.length >= 3)
@@ -238,6 +247,12 @@ Singleton {
                     // No action awaiting verification; keep any unrelated refresh behavior.
                 }
 
+                if (root.scanAfterStatus) {
+                    root.scanAfterStatus = false;
+                    if (root.powered && !root.scanning)
+                        root.scan();
+                }
+
                 if (queued)
                     statusProc.running = true;
             }
@@ -256,6 +271,7 @@ Singleton {
         id: devProc
         onExited: (code, status) => {
             root.pending = "";
+            root.pendingAction = "";
             root.requestPostActionRefresh();
         }
     }
