@@ -34,6 +34,7 @@ Singleton {
     property string connectErrorSsid: ""
     property string connectError: ""
     property bool scanAfterStatus: false
+    property bool scanRetryAttempted: false
 
     function fields(value, separator) {
         const values = [];
@@ -57,8 +58,10 @@ Singleton {
     }
 
     function refresh(withScan) {
-        if (withScan)
+        if (withScan) {
             scanAfterStatus = true;
+            scanRetryAttempted = false;
+        }
         if (!statusProc.running)
             statusProc.running = true;
     }
@@ -70,17 +73,18 @@ Singleton {
         busy = true;
         toggleProc.targetEnabled = !enabled;
         scanAfterStatus = toggleProc.targetEnabled;
+        scanRetryAttempted = false;
         toggleProc.errorText = "";
         toggleProc.command = ["nmcli", "radio", "wifi", toggleProc.targetEnabled ? "on" : "off"];
         toggleProc.running = true;
     }
 
-    function scan(force) {
+    function scan(force, manual) {
         if (!enabled || scanning)
             return;
         error = "";
         scanning = true;
-        scanProc.manual = !!force;
+        scanProc.manual = manual === undefined ? !!force : !!manual;
         scanProc.stderrText = "";
         scanProc.command = ["sh", "-c", scanScript, "sh", force ? "yes" : "auto"];
         scanProc.running = true;
@@ -174,9 +178,17 @@ Singleton {
                 const speed = parseInt(map.ETH_SPEED);
                 root.ethSpeed = speed > 0 ? (speed >= 1000 ? speed / 1000 + " Gb/s" : speed + " Mb/s") : "";
                 if (root.scanAfterStatus && !root.busy) {
-                    root.scanAfterStatus = false;
-                    if (root.enabled)
-                        root.scan(false);
+                    if (root.enabled) {
+                        root.scanAfterStatus = false;
+                        root.scan(true, false);
+                    } else {
+                        root.scanAfterStatus = false;
+                        if (!root.scanRetryAttempted) {
+                            // Radio can report disabled briefly after toggle-on; retry once.
+                            root.scanRetryAttempted = true;
+                            scanRetryTimer.restart();
+                        }
+                    }
                 }
             }
         }
@@ -309,6 +321,16 @@ Singleton {
             root.refresh();
             root.scan(false);
             cleanupRefreshTimer.restart();
+        }
+    }
+
+    Timer {
+        id: scanRetryTimer
+        interval: 500
+        repeat: false
+        onTriggered: {
+            root.scanAfterStatus = true;
+            root.refresh();
         }
     }
 

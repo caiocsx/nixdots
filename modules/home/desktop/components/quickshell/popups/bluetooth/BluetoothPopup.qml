@@ -176,18 +176,6 @@ ColumnLayout {
         }
     }
 
-    Text {
-        Layout.fillWidth: true
-        visible: !Bluetooth.powered || (Bluetooth.powered && Bluetooth.nearbyDevices.length === 0)
-        text: !Bluetooth.available ? "Bluetooth adapter unavailable." : !Bluetooth.powered ? "Turn Bluetooth on to find nearby devices." : Bluetooth.scanning ? "Scanning for nearby devices…" : "No nearby devices found."
-        color: Theme.muted
-        font.family: Theme.font
-        font.pixelSize: 12
-        horizontalAlignment: Text.AlignHCenter
-        wrapMode: Text.Wrap
-        Layout.topMargin: 4
-        Layout.bottomMargin: 4
-    }
 
     Repeater {
         model: Bluetooth.nearbyDevices

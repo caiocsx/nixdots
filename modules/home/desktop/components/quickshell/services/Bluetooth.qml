@@ -138,6 +138,8 @@ Singleton {
                     return;
                 }
                 root.error = lastPoweredTarget ? "Could not turn Bluetooth on." : "Could not turn Bluetooth off.";
+            } else if (lastPoweredTarget) {
+                root.scanAfterStatus = true;
             }
             clearPendingAction();
             return;
@@ -200,7 +202,7 @@ Singleton {
                 const map = {};
                 const connected = {};
                 const batteries = {};
-                                for (const l of lines) {
+                for (const l of lines) {
                     if (l.startsWith("B|")) {
                         const parts = l.split("|");
                         if (parts.length >= 3)
