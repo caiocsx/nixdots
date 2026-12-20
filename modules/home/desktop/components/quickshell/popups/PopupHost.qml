@@ -77,11 +77,16 @@ PopupWindow {
         place()
     onVisibleChanged: if (visible && popup.requestedOpen) {
         place();
-        refreshCurrent();
     }
 
     Connections {
         target: PopupState
+        function onOpenChanged() {
+            if (popup.requestedOpen) {
+                popup.place();
+                popup.refreshCurrent();
+            }
+        }
         function onKindChanged() {
             if (popup.requestedOpen) {
                 popup.place();
@@ -141,7 +146,7 @@ PopupWindow {
 
                 RowLayout {
                     Layout.fillWidth: true
-                    visible: PopupState.kind !== "network" && PopupState.kind !== "bluetooth" && PopupState.kind !== "tray"
+                    visible: PopupState.kind !== "network" && PopupState.kind !== "bluetooth" && PopupState.kind !== "tray" && PopupState.kind !== "volume"
 
                     Text {
                         Layout.fillWidth: true
@@ -155,7 +160,7 @@ PopupWindow {
 
                 Rectangle {
                     Layout.fillWidth: true
-                    visible: PopupState.kind !== "network" && PopupState.kind !== "bluetooth" && PopupState.kind !== "tray"
+                    visible: PopupState.kind !== "network" && PopupState.kind !== "bluetooth" && PopupState.kind !== "tray" && PopupState.kind !== "volume"
                     height: 1
                     color: Theme.border
                 }

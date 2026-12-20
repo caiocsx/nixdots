@@ -22,73 +22,143 @@ ColumnLayout {
         return n;
     }
 
-    ValueSlider {
-        from: 0
-        to: 100
-        value: Math.round(Audio.volume * 100)
-        label: "Output"
-        suffix: "%"
-        onMoved: v => Audio.setVolume(v / 100)
-    }
+    ColumnLayout {
+        Layout.fillWidth: true
+        spacing: 8
 
-    ToggleButton {
-        icon: Icons.volumeForLevel(Audio.volume, Audio.muted)
-        label: "Output audio"
-        statusText: Audio.muted ? "MUTED" : "ACTIVE"
-        checked: !Audio.muted
-        dangerWhenOff: true
-        onClicked: Audio.toggleMute()
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: 10
+
+            Text {
+                text: Icons.volumeForLevel(Audio.volume, Audio.muted)
+                color: Audio.muted ? Theme.danger : Theme.accent
+                font.family: Theme.iconFont
+                font.pixelSize: 24
+            }
+
+            ColumnLayout {
+                Layout.fillWidth: true
+                spacing: 2
+                Text {
+                    Layout.fillWidth: true
+                    text: "OUTPUT"
+                    color: Theme.text
+                    font.family: Theme.font
+                    font.pixelSize: Theme.fontSize
+                    font.bold: true
+                    elide: Text.ElideRight
+                }
+                Text {
+                    Layout.fillWidth: true
+                    text: Audio.muted ? "Muted" : Math.round(Audio.volume * 100) + "%"
+                    color: Theme.muted
+                    font.family: Theme.font
+                    font.pixelSize: 11
+                    elide: Text.ElideRight
+                }
+            }
+
+            MiniToggle {
+                checked: !Audio.muted
+                onToggled: Audio.toggleMute()
+            }
+        }
+
+        ValueSlider {
+            from: 0
+            to: 100
+            value: Math.round(Audio.volume * 100)
+            label: "Output"
+            suffix: "%"
+            showHeader: false
+            onMoved: v => Audio.setVolume(v / 100)
+        }
     }
 
     Repeater {
         model: Audio.sinks
         ListRow {
+            required property var modelData
             icon: Icons.speaker
             title: prettyAudioName(modelData.name, false)
-            sub: modelData.isDefault ? "Default output" : "Output"
+            sub: modelData.isDefault ? "Default output" : ""
             active: modelData.isDefault
             onClicked: Audio.setDefault(modelData, true)
         }
     }
 
+    Rectangle {
+        Layout.fillWidth: true
+        visible: Audio.hasMic || Audio.sources.length > 0
+        height: 1
+        color: Theme.border
+    }
+
     ColumnLayout {
         Layout.fillWidth: true
         visible: Audio.hasMic || Audio.sources.length > 0
-        spacing: 10
+        spacing: 8
 
-        Rectangle {
+        RowLayout {
             Layout.fillWidth: true
-            height: 1
-            color: Theme.border
+            spacing: 10
+
+            Text {
+                text: Audio.micMuted ? Icons.micOff : Icons.mic
+                color: Audio.micMuted ? Theme.danger : Theme.accent
+                font.family: Theme.iconFont
+                font.pixelSize: 24
+            }
+
+            ColumnLayout {
+                Layout.fillWidth: true
+                spacing: 2
+                Text {
+                    Layout.fillWidth: true
+                    text: "INPUT"
+                    color: Theme.text
+                    font.family: Theme.font
+                    font.pixelSize: Theme.fontSize
+                    font.bold: true
+                    elide: Text.ElideRight
+                }
+                Text {
+                    Layout.fillWidth: true
+                    text: Audio.micMuted ? "Muted" : Math.round(Audio.micVolume * 100) + "%"
+                    color: Theme.muted
+                    font.family: Theme.font
+                    font.pixelSize: 11
+                    elide: Text.ElideRight
+                }
+            }
+
+            MiniToggle {
+                checked: !Audio.micMuted
+                onToggled: Audio.toggleMicMute()
+            }
         }
 
         ValueSlider {
             from: 0
             to: 100
             value: Math.round(Audio.micVolume * 100)
-            label: "Microphone"
+            label: "Input"
             suffix: "%"
+            showHeader: false
             onMoved: v => Audio.setMicVolume(v / 100)
         }
+    }
 
-        ToggleButton {
-            icon: Audio.micMuted ? Icons.micOff : Icons.mic
-            label: "Microphone"
-            statusText: Audio.micMuted ? "MUTED" : "ACTIVE"
-            checked: !Audio.micMuted
-            dangerWhenOff: true
-            onClicked: Audio.toggleMicMute()
-        }
-
-        Repeater {
-            model: Audio.sources
-            ListRow {
-                icon: Icons.mic
-                title: prettyAudioName(modelData.name, true)
-                sub: modelData.isDefault ? "Default input" : "Input"
-                active: modelData.isDefault
-                onClicked: Audio.setDefault(modelData, false)
-            }
+    Repeater {
+        model: Audio.sources
+        ListRow {
+            required property var modelData
+            icon: Icons.mic
+            title: prettyAudioName(modelData.name, true)
+            sub: modelData.isDefault ? "Default input" : ""
+            active: modelData.isDefault
+            onClicked: Audio.setDefault(modelData, false)
         }
     }
 }
