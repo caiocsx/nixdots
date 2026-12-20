@@ -151,13 +151,6 @@ ColumnLayout {
             font.pixelSize: 10
             font.letterSpacing: 1.2
         }
-        Text {
-            visible: Network.scanning
-            text: "Scanning…"
-            color: Theme.muted
-            font.family: Theme.font
-            font.pixelSize: 10
-        }
     }
 
     Repeater {
@@ -250,7 +243,7 @@ ColumnLayout {
             font.letterSpacing: 1.2
         }
         TextButton {
-            text: Network.scanning ? "Scanning…" : Icons.refresh + " Scan"
+            text: Icons.refresh
             enabled: Network.enabled && !Network.scanning && !Network.busy
             onClicked: Network.scan(true)
         }
