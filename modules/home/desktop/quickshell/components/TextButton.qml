@@ -13,10 +13,11 @@ Rectangle {
     signal clicked
 
     implicitWidth: label.implicitWidth + 24
-    implicitHeight: 28
+    implicitHeight: Theme.controlHeight
     radius: root.sharp ? 0 : Theme.radiusSmall
     color: primary ? Theme.accent : (mouse.containsMouse ? Theme.surface2 : "transparent")
-    border.color: primary ? Theme.accent : Theme.border
+    border.width: primary ? 0 : 1
+    border.color: primary ? Theme.accent : Theme.cardBorder
     opacity: enabled ? 1 : 0.4
     Behavior on color {
         ColorAnimation {

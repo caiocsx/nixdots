@@ -22,7 +22,7 @@ Rectangle {
     Layout.fillWidth: true
     implicitHeight: col.implicitHeight + 16
     radius: Theme.radiusSmall
-    color: active || (interactive && mouse.containsMouse) ? Theme.surface : "transparent"
+    color: active ? Theme.withAlpha(Theme.accent, 0.10) : (interactive && mouse.containsMouse ? Theme.cardSurface : "transparent")
     Behavior on color {
         ColorAnimation {
             duration: Theme.animFast

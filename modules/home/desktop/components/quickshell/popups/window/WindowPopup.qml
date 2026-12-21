@@ -9,7 +9,7 @@ import qs.services
 import qs.components
 
 ColumnLayout {
-    spacing: 8
+    spacing: Theme.cardSpacing
 
     ListRow {
         icon: Icons.overview
@@ -21,7 +21,7 @@ ColumnLayout {
 
     RowLayout {
         Layout.fillWidth: true
-        spacing: 8
+        spacing: Theme.cardSpacing
         TextButton {
             text: "Float"
             onClicked: Hyprland.dispatch(Hyprland.usingLua ? "hl.dsp.window.float({ action = 'toggle' })" : "togglefloating")
