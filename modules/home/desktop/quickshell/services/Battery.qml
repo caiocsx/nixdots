@@ -1,49 +1,33 @@
 pragma Singleton
 
-import QtQuick
 import Quickshell
-import Quickshell.Io
+import Quickshell.Services.UPower
 import qs.config
 
-// Battery from /sys/class/power_supply/BAT*; time left from upower.
 Singleton {
-    id: root
-
-    property bool available: false
-    property int percent: 0
-    property string status: ""       // Charging | Discharging | Full | Not charging
-    property string timeLeft: ""
-    property real watts: 0
-
-    readonly property bool charging: status === "Charging"
-
-    function refresh() {
-        if (!Config.batteryAvailable) {
-            available = false;
-            return;
-        }
-        if (!proc.running)
-            proc.running = true;
-    }
-
-    readonly property string script: ['b=$(ls -d /sys/class/power_supply/BAT* 2>/dev/null | head -n1)', '[ -z "$b" ] && { echo none; exit 0; }', 'echo "$(cat "$b/capacity" 2>/dev/null)"', 'echo "$(cat "$b/status" 2>/dev/null)"', 'echo "$(cat "$b/power_now" 2>/dev/null)"', 'echo "$(upower -i "$(upower -e 2>/dev/null | grep -m1 BAT)" 2>/dev/null | awk -F": *" \'/time to (empty|full)/ {print $2; exit}\')"'].join("\n")
-
-    Process {
-        id: proc
-        command: ["sh", "-c", root.script]
-        stdout: StdioCollector {
-            onStreamFinished: {
-                const l = text.split("\n");
-                root.available = Config.batteryAvailable && l[0] !== "none" && l[0] !== "";
-                if (!root.available)
-                    return;
-                root.percent = parseInt(l[0]) || 0;
-                root.status = l[1] ?? "";
-                root.watts = (parseInt(l[2]) || 0) / 1e6;
-                root.timeLeft = l[3] ?? "";
-            }
+    readonly property var device: UPower.displayDevice
+    readonly property bool available: Config.batteryAvailable && !!device?.ready && device.isPresent
+    readonly property int percent: available ? Math.round(device.percentage * 100) : 0
+    readonly property real watts: available ? Math.abs(device.changeRate) : 0
+    readonly property bool charging: available && device.state === UPowerDeviceState.Charging
+    readonly property string status: {
+        if (!available)
+            return "";
+        switch (device.state) {
+        case UPowerDeviceState.Charging: return "Charging";
+        case UPowerDeviceState.Discharging: return "Discharging";
+        case UPowerDeviceState.FullyCharged: return "Full";
+        case UPowerDeviceState.Empty: return "Empty";
+        default: return "Not charging";
         }
     }
-
-    Component.onCompleted: refresh()
+    readonly property string timeLeft: {
+        if (!available)
+            return "";
+        const seconds = charging ? device.timeToFull : device.timeToEmpty;
+        if (!(seconds > 0))
+            return "";
+        const minutes = Math.ceil(seconds / 60);
+        return minutes < 60 ? minutes + " min" : Math.floor(minutes / 60) + " h " + minutes % 60 + " min";
+    }
 }

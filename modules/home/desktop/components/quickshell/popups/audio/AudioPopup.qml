@@ -5,11 +5,7 @@ import qs.services
 import qs.components
 
 ColumnLayout {
-    spacing: 10
-
-    function refresh() {
-        Audio.refresh();
-    }
+    spacing: Theme.sectionSpacing
 
     function prettyAudioName(name, isSource) {
         const n = String(name || "");
@@ -24,11 +20,11 @@ ColumnLayout {
 
     ColumnLayout {
         Layout.fillWidth: true
-        spacing: 8
+        spacing: Theme.cardSpacing
 
         RowLayout {
             Layout.fillWidth: true
-            spacing: 10
+            spacing: Theme.gap
 
             Text {
                 text: Icons.volumeForLevel(Audio.volume, Audio.muted)
@@ -39,15 +35,10 @@ ColumnLayout {
 
             ColumnLayout {
                 Layout.fillWidth: true
-                spacing: 2
-                Text {
+                spacing: Theme.labelSpacing
+                SectionHeader {
                     Layout.fillWidth: true
                     text: "OUTPUT"
-                    color: Theme.text
-                    font.family: Theme.font
-                    font.pixelSize: Theme.fontSize
-                    font.bold: true
-                    elide: Text.ElideRight
                 }
                 Text {
                     Layout.fillWidth: true
@@ -81,9 +72,9 @@ ColumnLayout {
         ListRow {
             required property var modelData
             icon: Icons.speaker
-            title: prettyAudioName(modelData.name, false)
-            sub: modelData.isDefault ? "Default output" : ""
-            active: modelData.isDefault
+            title: prettyAudioName(modelData.description || modelData.name, false)
+            sub: modelData === Audio.sink ? "Default output" : ""
+            active: modelData === Audio.sink
             onClicked: Audio.setDefault(modelData, true)
         }
     }
@@ -98,11 +89,11 @@ ColumnLayout {
     ColumnLayout {
         Layout.fillWidth: true
         visible: Audio.hasMic || Audio.sources.length > 0
-        spacing: 8
+        spacing: Theme.cardSpacing
 
         RowLayout {
             Layout.fillWidth: true
-            spacing: 10
+            spacing: Theme.gap
 
             Text {
                 text: Audio.micMuted ? Icons.micOff : Icons.mic
@@ -113,15 +104,10 @@ ColumnLayout {
 
             ColumnLayout {
                 Layout.fillWidth: true
-                spacing: 2
-                Text {
+                spacing: Theme.labelSpacing
+                SectionHeader {
                     Layout.fillWidth: true
                     text: "INPUT"
-                    color: Theme.text
-                    font.family: Theme.font
-                    font.pixelSize: Theme.fontSize
-                    font.bold: true
-                    elide: Text.ElideRight
                 }
                 Text {
                     Layout.fillWidth: true
@@ -155,9 +141,9 @@ ColumnLayout {
         ListRow {
             required property var modelData
             icon: Icons.mic
-            title: prettyAudioName(modelData.name, true)
-            sub: modelData.isDefault ? "Default input" : ""
-            active: modelData.isDefault
+            title: prettyAudioName(modelData.description || modelData.name, true)
+            sub: modelData === Audio.source ? "Default input" : ""
+            active: modelData === Audio.source
             onClicked: Audio.setDefault(modelData, false)
         }
     }

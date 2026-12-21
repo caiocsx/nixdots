@@ -6,9 +6,23 @@
   ...
 }:
 let
+  statusScript =
+    name:
+    pkgs.writeShellScript "quickshell-${name}" ''
+      export LC_ALL=C
+      export PATH=${
+        lib.makeBinPath (
+          with pkgs;
+          [
+            coreutils
+            gawk
+            gnused
+          ]
+        )
+      }:$PATH
+      ${builtins.readFile (./scripts/quickshell + "/${name}.sh")}
+    '';
   weatherScript = import ./scripts/quickshell/weather.nix { inherit pkgs; };
-  bluetoothScripts = import ./scripts/quickshell/bluetooth.nix { inherit lib pkgs; };
-  inherit (bluetoothScripts) bluetoothPowerScript bluetoothDeviceScript;
 
   quickshellConfig = pkgs.runCommand "quickshell-config" { } ''
     mkdir -p "$out/config"
@@ -36,9 +50,12 @@ let
     var borderWidth = ${toString theme.borders.width}
     var brightnessAvailable = ${lib.boolToString (osConfig.networking.hostName == "hyperion")}
     var batteryAvailable = ${lib.boolToString (osConfig.networking.hostName == "hyperion")}
+    var powerProfilesEnabled = ${lib.boolToString osConfig.services.power-profiles-daemon.enable}
+    var rfkill = "${lib.getExe' pkgs.util-linux "rfkill"}"
+    var bluetoothctl = "${lib.getExe' pkgs.bluez "bluetoothctl"}"
+    var systemStatsScript = "${statusScript "system-stats"}"
+    var gpuStatusScript = "${statusScript "gpu-status"}"
     var weatherScript = "${lib.getExe weatherScript}"
-    var bluetoothPowerScript = "${lib.getExe bluetoothPowerScript}"
-    var bluetoothDeviceScript = "${lib.getExe bluetoothDeviceScript}"
     EOF
   '';
 in
