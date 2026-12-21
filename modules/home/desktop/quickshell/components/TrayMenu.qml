@@ -129,6 +129,14 @@ PopupWindow {
         implicitWidth: 240
         implicitHeight: layout.implicitHeight + 10
 
+        Shortcut {
+            sequence: "Esc"
+            context: Qt.WindowShortcut
+            autoRepeat: false
+            enabled: root.visible
+            onActivated: root._depth > 0 ? root._popSubmenu() : root.closeMenu()
+        }
+
         ColumnLayout {
             id: layout
             anchors.fill: parent
