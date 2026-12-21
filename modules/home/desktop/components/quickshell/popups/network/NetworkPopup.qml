@@ -8,16 +8,15 @@ ColumnLayout {
     id: root
     property string selectedSsid: ""
     property bool showPassword: false
-    spacing: 10
+    spacing: Theme.sectionSpacing
 
     function refresh() {
-        Network.refresh(true);
-        Network.refreshDetails();
+        Network.scan();
     }
 
     RowLayout {
         Layout.fillWidth: true
-        spacing: 10
+        spacing: Theme.cardSpacing
 
         Text {
             text: Network.ethConnected ? Icons.ethernet : (Network.enabled ? Icons.wifiStrength[Math.min(4, Math.floor(Network.wifiSignal / 20))] : Icons.wifiOff)
@@ -28,7 +27,7 @@ ColumnLayout {
 
         ColumnLayout {
             Layout.fillWidth: true
-            spacing: 2
+            spacing: Theme.labelSpacing
             Text {
                 Layout.fillWidth: true
                 text: Network.ethConnected ? "Ethernet" + (Network.ethSpeed ? " (" + Network.ethSpeed + ")" : "") : (Network.ssid !== "" ? Network.ssid : "Not connected")
@@ -50,7 +49,7 @@ ColumnLayout {
 
         MiniToggle {
             visible: Network.hasWifi
-            checked: Network.enabled
+            checked: Network.desiredState
             busy: Network.busy
             onToggled: Network.toggle()
         }
@@ -92,7 +91,7 @@ ColumnLayout {
                 RowLayout {
                     required property var modelData
                     Layout.fillWidth: true
-                    spacing: 6
+                    spacing: Theme.rowSpacing
                     Text {
                         text: modelData.k
                         color: Theme.muted
@@ -125,13 +124,13 @@ ColumnLayout {
         Layout.fillWidth: true
         implicitHeight: errText.implicitHeight + 14
         visible: Network.error !== ""
-        color: Theme.surface
+        color: Theme.cardSurface
         border.color: Theme.danger
         radius: Theme.radiusSmall
         Text {
             id: errText
             anchors.fill: parent
-            anchors.margins: 8
+            anchors.margins: Theme.cardPadding
             text: Network.error
             color: Theme.danger
             font.family: Theme.font
@@ -143,13 +142,9 @@ ColumnLayout {
     RowLayout {
         Layout.fillWidth: true
         visible: Network.hasWifi && Network.enabled && Network.knownNetworks.length > 0
-        Text {
+        SectionHeader {
             Layout.fillWidth: true
             text: "KNOWN NETWORKS"
-            color: Theme.muted
-            font.family: Theme.font
-            font.pixelSize: 10
-            font.letterSpacing: 1.2
         }
     }
 
@@ -158,7 +153,7 @@ ColumnLayout {
         delegate: Rectangle {
             id: knownCard
             required property var modelData
-            readonly property bool selected: root.selectedSsid === modelData.ssid
+            readonly property bool selected: root.selectedSsid === modelData.name
             Layout.fillWidth: true
             implicitHeight: knownCol.implicitHeight + 14
             color: "transparent"
@@ -170,33 +165,33 @@ ColumnLayout {
                 anchors.verticalCenter: parent.verticalCenter
                 anchors.leftMargin: 8
                 anchors.rightMargin: 0
-                spacing: 6
+                spacing: Theme.rowSpacing
                 RowLayout {
                     Layout.fillWidth: true
-                    spacing: 8
+                    spacing: Theme.cardSpacing
                     Text {
-                        text: Icons.wifiStrength[Math.min(4, Math.floor(knownCard.modelData.signal / 20))]
-                        color: knownCard.modelData.active ? Theme.accent : Theme.subtext
+                        text: Icons.wifiStrength[Math.min(4, Math.floor(knownCard.modelData.signalStrength * 5))]
+                        color: knownCard.modelData.connected ? Theme.accent : Theme.subtext
                         font.family: Theme.iconFont
                         font.pixelSize: 16
                     }
                     Text {
                         Layout.fillWidth: true
-                        text: knownCard.modelData.ssid
+                        text: knownCard.modelData.name
                         color: Theme.text
                         font.family: Theme.font
                         font.pixelSize: Theme.fontSize - 1
                         elide: Text.ElideRight
                     }
                     Text {
-                        visible: knownCard.modelData.secure
+                        visible: Network.secure(knownCard.modelData)
                         text: Icons.lock
                         color: Theme.muted
                         font.family: Theme.iconFont
                         font.pixelSize: 13
                     }
                     Text {
-                        visible: knownCard.modelData.active
+                        visible: knownCard.modelData.connected
                         text: "CONNECTED"
                         color: Theme.accent
                         font.family: Theme.font
@@ -204,13 +199,13 @@ ColumnLayout {
                         font.letterSpacing: 0.5
                     }
                     TextButton {
-                        visible: !knownCard.modelData.active
-                        text: Network.connecting === knownCard.modelData.ssid ? "…" : "Connect"
+                        visible: !knownCard.modelData.connected
+                        text: Network.connecting === knownCard.modelData.name ? "…" : "Connect"
                         enabled: Network.connecting === "" && !Network.busy
                         onClicked: Network.connect(knownCard.modelData, "")
                     }
                     TextButton {
-                        visible: knownCard.modelData.active
+                        visible: knownCard.modelData.connected
                         text: "Disconnect"
                         enabled: Network.connecting === "" && !Network.busy
                         onClicked: Network.disconnect()
@@ -226,7 +221,7 @@ ColumnLayout {
                 anchors.fill: parent
                 z: -1
                 cursorShape: Qt.PointingHandCursor
-                onClicked: root.selectedSsid = knownCard.selected ? "" : knownCard.modelData.ssid
+                onClicked: root.selectedSsid = knownCard.selected ? "" : knownCard.modelData.name
             }
         }
     }
@@ -234,31 +229,26 @@ ColumnLayout {
     RowLayout {
         Layout.fillWidth: true
         visible: Network.hasWifi && Network.enabled
-        Text {
+        SectionHeader {
             Layout.fillWidth: true
             text: "OTHER NETWORKS"
-            color: Theme.muted
-            font.family: Theme.font
-            font.pixelSize: 10
-            font.letterSpacing: 1.2
         }
         TextButton {
             text: Icons.refresh
             enabled: Network.enabled && !Network.scanning && !Network.busy
-            onClicked: Network.scan(true)
+            onClicked: Network.scan()
         }
     }
-
 
     Repeater {
         model: Network.otherNetworks
         delegate: Rectangle {
             id: netCard
             required property var modelData
-            readonly property bool selected: root.selectedSsid === modelData.ssid
-            readonly property bool needsPassword: modelData.secure && !modelData.known && !modelData.active
-            readonly property bool connectingThis: Network.connecting === modelData.ssid
-            readonly property string connectError: Network.connectErrorSsid === modelData.ssid ? Network.connectError : ""
+            readonly property bool selected: root.selectedSsid === modelData.name
+            readonly property bool needsPassword: Network.secure(modelData) && !modelData.connected
+            readonly property bool connectingThis: Network.connecting === modelData.name
+            readonly property string connectError: Network.connectErrorSsid === modelData.name ? Network.connectError : ""
             onConnectErrorChanged: {
                 if (connectError !== "") {
                     passInput.text = "";
@@ -275,7 +265,7 @@ ColumnLayout {
                 repeat: false
                 onTriggered: {
                     if (netCard.connectError !== "") {
-                        Network.clearConnectError(netCard.modelData.ssid);
+                        Network.clearConnectError(netCard.modelData.name);
                         passInput.text = "";
                         if (netCard.selected)
                             Qt.callLater(() => passInput.forceActiveFocus());
@@ -285,7 +275,7 @@ ColumnLayout {
             Layout.fillWidth: true
             implicitHeight: netCol.implicitHeight + 14
             radius: Theme.radiusSmall
-            color: selected || netMouse.containsMouse ? Theme.surface : "transparent"
+            color: selected ? Theme.withAlpha(Theme.accent, 0.10) : (netMouse.containsMouse ? Theme.cardSurface : "transparent")
             MouseArea {
                 id: netMouse
                 anchors.fill: parent
@@ -298,27 +288,27 @@ ColumnLayout {
                 anchors.left: parent.left
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
-                anchors.margins: 8
-                spacing: 8
+                anchors.margins: Theme.cardPadding
+                spacing: Theme.cardSpacing
                 RowLayout {
                     Layout.fillWidth: true
-                    spacing: 8
+                    spacing: Theme.cardSpacing
                     Text {
-                        text: Icons.wifiStrength[Math.min(4, Math.floor(netCard.modelData.signal / 20))]
+                        text: Icons.wifiStrength[Math.min(4, Math.floor(netCard.modelData.signalStrength * 5))]
                         color: netCard.connectError !== "" ? Theme.danger : Theme.subtext
                         font.family: Theme.iconFont
                         font.pixelSize: 16
                     }
                     Text {
                         Layout.fillWidth: true
-                        text: netCard.modelData.ssid
+                        text: netCard.modelData.name
                         color: Theme.text
                         font.family: Theme.font
                         font.pixelSize: Theme.fontSize - 1
                         elide: Text.ElideRight
                     }
                     Text {
-                        visible: netCard.modelData.secure
+                        visible: Network.secure(netCard.modelData)
                         text: Icons.lock
                         color: Theme.muted
                         font.family: Theme.iconFont
@@ -329,7 +319,7 @@ ColumnLayout {
                 RowLayout {
                     Layout.fillWidth: true
                     visible: netCard.selected
-                    spacing: 6
+                    spacing: Theme.rowSpacing
 
                     Rectangle {
                         Layout.fillWidth: true
@@ -342,7 +332,7 @@ ColumnLayout {
                             anchors.fill: parent
                             anchors.leftMargin: 8
                             anchors.rightMargin: (netCard.connectingThis || netCard.connectError !== "") ? 8 : 4
-                            spacing: 4
+                            spacing: Theme.compactSpacing
                             Item {
                                 Layout.fillWidth: true
                                 Layout.fillHeight: true
@@ -363,7 +353,7 @@ ColumnLayout {
                                     enabled: !netCard.connectingThis
                                     onTextChanged: {
                                         if (text.length > 0)
-                                            Network.clearConnectError(netCard.modelData.ssid);
+                                            Network.clearConnectError(netCard.modelData.name);
                                     }
                                     onVisibleChanged: if (visible && netCard.selected && !netCard.connectingThis)
                                         Qt.callLater(() => passInput.forceActiveFocus())
@@ -430,7 +420,7 @@ ColumnLayout {
                         visible: !netCard.connectingThis && netCard.connectError === ""
                         text: Icons.close
                         onClicked: {
-                            Network.clearConnectError(netCard.modelData.ssid);
+                            Network.clearConnectError(netCard.modelData.name);
                             root.selectedSsid = "";
                             passInput.text = "";
                             root.showPassword = false;
@@ -450,7 +440,7 @@ ColumnLayout {
                         root.selectedSsid = "";
                         root.showPassword = false;
                     } else {
-                        root.selectedSsid = netCard.modelData.ssid;
+                        root.selectedSsid = netCard.modelData.name;
                         root.showPassword = false;
                     }
                 }

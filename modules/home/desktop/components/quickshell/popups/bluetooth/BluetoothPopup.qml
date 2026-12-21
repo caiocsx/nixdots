@@ -5,15 +5,15 @@ import qs.services
 import qs.components
 
 ColumnLayout {
-    spacing: 10
+    spacing: Theme.sectionSpacing
 
     function refresh() {
-        Bluetooth.refresh(true);
+        Bluetooth.scan();
     }
 
     RowLayout {
         Layout.fillWidth: true
-        spacing: 10
+        spacing: Theme.gap
 
         Text {
             text: !Bluetooth.available ? Icons.bluetoothOff : (Bluetooth.powered ? (Bluetooth.device ? Icons.bluetoothOn : Icons.bluetooth) : Icons.bluetoothOff)
@@ -24,7 +24,7 @@ ColumnLayout {
 
         ColumnLayout {
             Layout.fillWidth: true
-            spacing: 2
+            spacing: Theme.labelSpacing
             Text {
                 Layout.fillWidth: true
                 text: !Bluetooth.available ? "Bluetooth unavailable" : (Bluetooth.device || (Bluetooth.powered ? "Bluetooth on" : "Bluetooth off"))
@@ -46,7 +46,7 @@ ColumnLayout {
 
         MiniToggle {
             visible: Bluetooth.available
-            checked: Bluetooth.powered
+            checked: Bluetooth.desiredState
             busy: Bluetooth.busy
             onToggled: Bluetooth.toggle()
         }
@@ -71,13 +71,9 @@ ColumnLayout {
     RowLayout {
         Layout.fillWidth: true
         visible: Bluetooth.powered && Bluetooth.pairedDevices.length > 0
-        Text {
+        SectionHeader {
             Layout.fillWidth: true
             text: "PAIRED DEVICES"
-            color: Theme.muted
-            font.family: Theme.font
-            font.pixelSize: 10
-            font.letterSpacing: 1.2
         }
     }
 
@@ -102,10 +98,10 @@ ColumnLayout {
                 anchors.verticalCenter: parent.verticalCenter
                 anchors.leftMargin: 8
                 anchors.rightMargin: 0
-                spacing: 2
+                spacing: Theme.labelSpacing
                 RowLayout {
                     Layout.fillWidth: true
-                    spacing: 8
+                    spacing: Theme.cardSpacing
                     Text {
                         text: modelData.connected ? Icons.bluetoothOn : Icons.bluetooth
                         color: modelData.connected ? Theme.accent : Theme.subtext
@@ -127,10 +123,14 @@ ColumnLayout {
                             Layout.fillWidth: true
                             text: {
                                 if (Bluetooth.pending === modelData.mac) {
-                                    if (Bluetooth.pendingAction === "pair") return "Pairing…";
-                                    if (Bluetooth.pendingAction === "connect") return "Connecting…";
-                                    if (Bluetooth.pendingAction === "disconnect") return "Disconnecting…";
-                                    if (Bluetooth.pendingAction === "forget") return "Removing…";
+                                    if (Bluetooth.pendingAction === "pair")
+                                        return "Pairing…";
+                                    if (Bluetooth.pendingAction === "connect")
+                                        return "Connecting…";
+                                    if (Bluetooth.pendingAction === "disconnect")
+                                        return "Disconnecting…";
+                                    if (Bluetooth.pendingAction === "forget")
+                                        return "Removing…";
                                     return "Working…";
                                 }
                                 return modelData.connected ? (modelData.battery ? "Connected · " + modelData.battery + "%" : "Connected") : "Paired";
@@ -157,17 +157,12 @@ ColumnLayout {
         }
     }
 
-
     RowLayout {
         Layout.fillWidth: true
         visible: Bluetooth.powered
-        Text {
+        SectionHeader {
             Layout.fillWidth: true
             text: "NEARBY DEVICES"
-            color: Theme.muted
-            font.family: Theme.font
-            font.pixelSize: 10
-            font.letterSpacing: 1.2
         }
         TextButton {
             text: Icons.refresh
@@ -175,7 +170,6 @@ ColumnLayout {
             onClicked: Bluetooth.scan()
         }
     }
-
 
     Repeater {
         model: Bluetooth.nearbyDevices
@@ -185,7 +179,7 @@ ColumnLayout {
             visible: Bluetooth.powered
             implicitHeight: (Bluetooth.pending === modelData.mac && Bluetooth.pendingAction === "pair") ? 42 : 34
             radius: Theme.radiusSmall
-            color: nMouse.containsMouse ? Theme.surface : "transparent"
+            color: nMouse.containsMouse ? Theme.cardSurface : "transparent"
 
             MouseArea {
                 id: nMouse
@@ -200,7 +194,7 @@ ColumnLayout {
                 anchors.fill: parent
                 anchors.leftMargin: 8
                 anchors.rightMargin: 8
-                spacing: 8
+                spacing: Theme.cardSpacing
                 Text {
                     text: Icons.bluetooth
                     color: Theme.subtext

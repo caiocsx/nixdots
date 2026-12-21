@@ -5,11 +5,17 @@ import qs.services
 import qs.components
 
 ColumnLayout {
-    spacing: 8
+    id: batteryPage
+    spacing: Theme.cardSpacing
+
+    Timer {
+        interval: 3000
+        repeat: true
+        running: batteryPage.visible
+        onTriggered: GpuStatus.refresh()
+    }
 
     function refresh() {
-        Battery.refresh();
-        PowerProfile.refresh();
         GpuStatus.refresh();
     }
 

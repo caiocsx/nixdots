@@ -85,9 +85,7 @@ PopupWindow {
                 Weather.refresh();
         } else if (tab === "system") {
             SystemStats.refresh();
-            PowerProfile.refresh();
             GpuStatus.refresh();
-            Battery.refresh();
         }
     }
 
