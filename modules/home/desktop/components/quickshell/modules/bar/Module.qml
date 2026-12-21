@@ -15,10 +15,8 @@ Item {
     required property string spec
     required property var monitor
     required property var window
-    required property var layout
 
     readonly property string kind: spec.split(":")[0]
-    readonly property string arg: spec.split(":")[1] ?? ""
 
     readonly property var components: ({
             workspaces: workspacesComponent,
@@ -184,28 +182,20 @@ Item {
         id: notificationComponent
         BarItem {
             id: notificationItem
-            icon: ({
-                    "notification": Icons.bellBadge,
-                    "none": Icons.bellOutline,
-                    "dnd-notification": Icons.bellSleep,
-                    "dnd-none": Icons.bellOff,
-                    "inhibited-notification": Icons.bellOff,
-                    "inhibited-none": Icons.bellOff,
-                    "dnd-inhibited-notification": Icons.bellOff,
-                    "dnd-inhibited-none": Icons.bellOff
-                })[Notifications.alt] ?? Icons.bellOutline
-            label: Notifications.count > 0 ? String(Notifications.count) : ""
-            iconColor: Notifications.count > 0 && !Notifications.dnd ? Theme.accent : Theme.text
+            visible: Notifications.count > 0
+            icon: Notifications.dnd ? Icons.bellSleep : Icons.bellBadge
+            label: String(Notifications.count)
+            iconColor: Notifications.dnd ? Theme.text : Theme.accent
             dimmed: Notifications.dnd
-            onClicked: ShellState.toggleHub(root.window, notificationItem, "notifications")
+            onClicked: ShellState.toggleControlCenter(root.window, notificationItem, "notifications")
             onRightClicked: Notifications.toggleDnd()
             onMiddleClicked: Notifications.clearAll()
 
             Component.onCompleted: {
-                if (!ShellState.hubWindow)
-                    ShellState.hubWindow = root.window;
-                if (!ShellState.hubTarget)
-                    ShellState.hubTarget = notificationItem;
+                if (!ShellState.controlCenterWindow)
+                    ShellState.controlCenterWindow = root.window;
+                if (!ShellState.controlCenterTarget)
+                    ShellState.controlCenterTarget = notificationItem;
             }
         }
     }

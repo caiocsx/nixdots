@@ -1,4 +1,4 @@
-// Clock in the bar: left-click opens the center hub, right-click toggles format.
+// Clock in the bar: left-click opens the Control Center, right-click toggles format.
 
 import QtQuick
 import qs.config
@@ -16,7 +16,7 @@ BarItem {
     tabular: true
     label: Qt.formatDateTime(ShellState.clock.date, alternate ? altFormat : format)
 
-    onClicked: ShellState.toggleHub(root.barWindow, root, "overview")
+    onClicked: ShellState.toggleControlCenter(root.barWindow, root, "home")
     onRightClicked: if (allowAlternate)
         alternate = !alternate
 }

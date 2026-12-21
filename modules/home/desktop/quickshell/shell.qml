@@ -1,4 +1,5 @@
 //@ pragma UseQApplication
+//@ pragma Env QT_IM_MODULE=compose
 
 import QtQuick
 import Quickshell
@@ -6,7 +7,7 @@ import Quickshell.Io
 import qs.state
 import qs.services
 import qs.modules.bar
-import qs.modules.centerhub
+import qs.modules.controlcenter
 import qs.modules.notifications
 import qs.popups
 
@@ -23,12 +24,12 @@ ShellRoot {
     }
 
     Loader {
-        active: ShellState.hubOpen || ShellState.hubClosing
-        sourceComponent: CenterHub {
-            barWindow: ShellState.hubWindow
-            target: ShellState.hubTarget
-            open: ShellState.hubOpen
-            onDismissed: ShellState.dismissHub()
+        active: ShellState.controlCenterOpen || ShellState.controlCenterClosing
+        sourceComponent: ControlCenter {
+            barWindow: ShellState.controlCenterWindow
+            target: ShellState.controlCenterTarget
+            open: ShellState.controlCenterOpen
+            onDismissed: ShellState.dismissControlCenter()
         }
     }
 
@@ -50,18 +51,16 @@ ShellRoot {
         target: "notifications"
 
         function toggle(): void {
-            if (ShellState.hubWindow && ShellState.hubTarget)
-                ShellState.toggleHub(ShellState.hubWindow, ShellState.hubTarget, "notifications");
-            else
-                Notifications.toggleCenter();
+            if (ShellState.controlCenterWindow && ShellState.controlCenterTarget)
+                ShellState.toggleControlCenter(ShellState.controlCenterWindow, ShellState.controlCenterTarget, "notifications");
         }
         function open(): void {
-            if (ShellState.hubWindow && ShellState.hubTarget)
-                ShellState.openHubTab("notifications", ShellState.hubWindow, ShellState.hubTarget);
+            if (ShellState.controlCenterWindow && ShellState.controlCenterTarget)
+                ShellState.openControlCenterTab("notifications", ShellState.controlCenterWindow, ShellState.controlCenterTarget);
         }
         function close(): void {
-            if (ShellState.hubOpen && ShellState.hubTab === "notifications")
-                ShellState.dismissHub();
+            if (ShellState.controlCenterOpen && ShellState.controlCenterTab === "notifications")
+                ShellState.dismissControlCenter();
         }
         function dnd(): void {
             Notifications.toggleDnd();

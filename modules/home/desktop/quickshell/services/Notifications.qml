@@ -5,23 +5,22 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Services.Notifications
 import qs.config
+import qs.state
 
 // Notification daemon (replaces swaync). Quickshell owns
 // org.freedesktop.Notifications, so swaync/mako/dunst must be disabled.
 Singleton {
     id: root
 
-    readonly property bool available: true
-
     property bool dnd: false
-    property bool centerOpen: false
+    readonly property bool centerOpen: ShellState.controlCenterOpen && ShellState.controlCenterTab === "notifications"
     property var times: ({})
 
     property alias popups: popupModel
 
     readonly property var list: server.trackedNotifications.values.slice().reverse()
+    // Count all tracked notifications, including ones already shown.
     readonly property int count: list.length
-    readonly property bool hasUnread: count > 0
 
     readonly property var groups: {
         const map = {};
@@ -41,30 +40,9 @@ Singleton {
         return order.map(k => map[k]);
     }
 
-    // Compatibility with existing bar code.
-    readonly property string alt: {
-        if (dnd && count > 0)
-            return "dnd-notification";
-        if (dnd)
-            return "dnd-none";
-        if (count > 0)
-            return "notification";
-        return "none";
-    }
-
-    function refresh() {
-    }
-
-    function toggle() {
-        toggleDnd();
-    }
     function toggleDnd() {
         dnd = !dnd;
         saveDnd();
-    }
-
-    function toggleCenter() {
-        centerOpen = !centerOpen;
     }
 
     function find(id) {
