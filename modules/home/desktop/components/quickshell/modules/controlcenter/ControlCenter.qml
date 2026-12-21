@@ -57,6 +57,15 @@ PopupWindow {
         border.color: Theme.cardBorder
         clip: true
         opacity: popup.open ? 1 : 0
+
+        Shortcut {
+            sequence: "Esc"
+            context: Qt.WindowShortcut
+            autoRepeat: false
+            enabled: popup.open && !PopupState.open
+            onActivated: popup.dismissed()
+        }
+
         Behavior on opacity {
             NumberAnimation {
                 duration: Theme.animNormal
