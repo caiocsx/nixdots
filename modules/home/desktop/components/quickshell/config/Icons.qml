@@ -17,6 +17,8 @@ Singleton {
     readonly property string nixos: g(0xF1105)
     readonly property string arch: g(0xF08C7)
     readonly property string cpu: g(0xF0EE0)
+    readonly property string disk: g(0xF02CA)
+    readonly property string gpu: g(0xF0379)
     readonly property string memory: g(0xF035B)
     readonly property string clipboard: g(0xF0147)
     readonly property string trash: g(0xF01B4)
@@ -61,6 +63,7 @@ Singleton {
     readonly property string mic: g(0xF036C)
     readonly property string micOff: g(0xF036D)
     readonly property string brightness: g(0xF00E0)
+    readonly property string coffee: g(0xF0176)
 
     // Notifications
     readonly property string bell: g(0xF009A)

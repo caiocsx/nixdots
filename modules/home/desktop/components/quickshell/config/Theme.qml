@@ -36,6 +36,8 @@ Singleton {
     readonly property color surface: surfaceBase
     readonly property color surface2: mix(surfaceBase, ink, 0.10)
     readonly property color border: mix(surfaceBase, ink, 0.16)
+    readonly property color cardSurface: mix(surfaceBase, base, 0.18)
+    readonly property color cardBorder: withAlpha(border, 0.55)
     readonly property color text: ink
     readonly property color subtext: mix(ink, mutedBase, 0.35)
     readonly property color muted: mutedBase
@@ -62,6 +64,19 @@ Singleton {
     readonly property string iconFont: StylixTokens.iconFont
     readonly property int fontSize: 14
     readonly property int iconSize: 19
+    readonly property int popupPadding: 14
+    readonly property int sectionSpacing: 12
+    readonly property int cardSpacing: 8
+    readonly property int cardPadding: 8
+    readonly property int rowSpacing: 6
+    readonly property int compactSpacing: 4
+    readonly property int labelSpacing: 2
+    readonly property int popupMaxHeight: 560
+    readonly property int popupInset: 12
+    readonly property int controlCenterHeight: 586
+    readonly property int quickToggleHeight: 72
+    readonly property int controlHeight: 32
+    readonly property int sectionLabelSize: 10
 
     // Motion
     readonly property int animFast: 120

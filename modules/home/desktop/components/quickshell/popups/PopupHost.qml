@@ -70,7 +70,7 @@ PopupWindow {
     anchor.window: barWindow
     visible: popup.requestedOpen || popupSurface.opacity > 0
     implicitWidth: Math.min(contentPreferredWidth, Math.max(1, barWindow.width - Theme.popupGap * 2))
-    implicitHeight: Math.min(560, body.implicitHeight + 24)
+    implicitHeight: Math.min(Theme.popupMaxHeight, body.implicitHeight + 2 * Theme.popupInset)
     color: "transparent"
 
     onImplicitWidthChanged: if (visible && popup.requestedOpen)
@@ -132,7 +132,7 @@ PopupWindow {
         Flickable {
             id: flick
             anchors.fill: parent
-            anchors.margins: 12
+            anchors.margins: Theme.popupInset
             clip: true
             flickableDirection: Flickable.VerticalFlick
             boundsBehavior: Flickable.StopAtBounds
