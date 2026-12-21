@@ -4,7 +4,7 @@ import QtQuick
 import Quickshell
 import qs.config
 
-// Global shell state: bar visibility, layout, and center hub state.
+// Global shell state: bar visibility, layout, and Control Center state.
 Singleton {
     id: root
 
@@ -17,51 +17,51 @@ Singleton {
             right: ["tray", "volume", "bluetooth", "network", "brightness", "battery"]
         })
 
-    property bool hubOpen: false
-    property bool hubClosing: false
-    property var hubWindow: null
-    property var hubTarget: null
-    property string hubTab: "overview"
+    property bool controlCenterOpen: false
+    property bool controlCenterClosing: false
+    property var controlCenterWindow: null
+    property var controlCenterTarget: null
+    property string controlCenterTab: "home"
 
-    function openHubTab(tab, window, target) {
-        const nextTab = tab || "overview";
+    function openControlCenterTab(tab, window, target) {
+        const nextTab = tab || "home";
         if (window)
-            hubWindow = window;
+            controlCenterWindow = window;
         if (target)
-            hubTarget = target;
-        hubTab = nextTab;
-        hubOpen = true;
-        hubClosing = false;
-        hubDismissGuard.stop();
+            controlCenterTarget = target;
+        controlCenterTab = nextTab;
+        controlCenterOpen = true;
+        controlCenterClosing = false;
+        controlCenterDismissGuard.stop();
     }
 
-    function toggleHub(window, target, tab) {
-        const nextTab = tab || "overview";
-        if (hubOpen) {
-            if (hubTab === nextTab || !tab) {
-                dismissHub();
+    function toggleControlCenter(window, target, tab) {
+        const nextTab = tab || "home";
+        if (controlCenterOpen) {
+            if (controlCenterTab === nextTab || !tab) {
+                dismissControlCenter();
                 return;
             }
-            openHubTab(nextTab, window, target);
+            openControlCenterTab(nextTab, window, target);
             return;
         }
-        if (hubClosing)
+        if (controlCenterClosing)
             return;
-        openHubTab(nextTab, window, target);
+        openControlCenterTab(nextTab, window, target);
     }
 
-    function dismissHub() {
-        if (!hubOpen && !hubClosing)
+    function dismissControlCenter() {
+        if (!controlCenterOpen && !controlCenterClosing)
             return;
-        hubOpen = false;
-        hubClosing = true;
-        hubDismissGuard.restart();
+        controlCenterOpen = false;
+        controlCenterClosing = true;
+        controlCenterDismissGuard.restart();
     }
 
     Timer {
-        id: hubDismissGuard
+        id: controlCenterDismissGuard
         interval: 200
-        onTriggered: root.hubClosing = false
+        onTriggered: root.controlCenterClosing = false
     }
 
     property alias clock: sysClock

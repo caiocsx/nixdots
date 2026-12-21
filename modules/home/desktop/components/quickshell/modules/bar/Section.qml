@@ -10,7 +10,6 @@ RowLayout {
     required property var specs
     required property var monitor
     required property var window
-    required property var layout
 
     spacing: 4
 
@@ -22,7 +21,6 @@ RowLayout {
             spec: modelData
             monitor: root.monitor
             window: root.window
-            layout: root.layout
         }
     }
 }

@@ -43,7 +43,6 @@ Scope {
                 anchors.leftMargin: 6
                 anchors.verticalCenter: parent.verticalCenter
                 specs: root.layoutConfig.left
-                layout: root.layoutConfig
                 monitor: win.modelData
                 window: win
             }
@@ -51,7 +50,6 @@ Scope {
             Section {
                 anchors.centerIn: parent
                 specs: root.layoutConfig.center
-                layout: root.layoutConfig
                 monitor: win.modelData
                 window: win
             }
@@ -61,7 +59,6 @@ Scope {
                 anchors.rightMargin: 6
                 anchors.verticalCenter: parent.verticalCenter
                 specs: root.layoutConfig.right
-                layout: root.layoutConfig
                 monitor: win.modelData
                 window: win
             }

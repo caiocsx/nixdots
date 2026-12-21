@@ -12,7 +12,7 @@ PanelWindow {
 
     readonly property int barOffset: ShellState.shown ? Theme.barHeight + Theme.popupGap : 0
     screen: Quickshell.screens.find(s => s.name === Hyprland.focusedMonitor?.name) ?? Quickshell.screens[0]
-    visible: Notifications.popups.count > 0 && !Notifications.centerOpen && !ShellState.hubOpen
+    visible: Notifications.popups.count > 0 && !Notifications.centerOpen && !ShellState.controlCenterOpen
 
     anchors {
         top: true
