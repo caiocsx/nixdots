@@ -17,7 +17,36 @@ Singleton {
     property real wind: 0
     property int code: 0
     property bool isDay: true
-    property var daily: []          // [{ date: Date, code, max, min, rain }]
+    property var uv: null
+    property var clouds: null
+    property var daily: []
+    property var hourly: []
+    property int utcOffset: 0
+    property string updated: ""
+    property double nowMs: Date.now()
+    // Open-Meteo returns local wall times. Compare them in the forecast location.
+    readonly property string localTime: localIso(nowMs)
+    readonly property var today: daily.find(d => d.day === localTime.slice(0, 10)) ?? null
+    readonly property var nextHours: hourly.filter(h => h.time > localTime).slice(0, 6)
+    readonly property real solarProgress: {
+        if (!today?.sunrise || !today.sunset)
+            return 0;
+        const start = Date.parse(today.sunrise + ":00Z");
+        const duration = Date.parse(today.sunset + ":00Z") - start;
+        return duration > 0 ? Math.max(0, Math.min(1, (nowMs + utcOffset * 1000 - start) / duration)) : 0;
+    }
+
+    function localIso(ms) {
+        return new Date(ms + utcOffset * 1000).toISOString().slice(0, 16);
+    }
+
+    Timer {
+        interval: 60000
+        repeat: true
+        running: root.available && Config.weatherEnabled
+        onTriggered: root.nowMs = Date.now()
+    }
+
     property bool loading: false
     property string error: ""
 
@@ -88,7 +117,7 @@ Singleton {
         } catch (e) {
             return;
         }
-        if (!j.current)
+        if (typeof j?.current?.temperature_2m !== "number")
             return;
 
         city = Config.weatherCity !== "" ? Config.weatherCity : (j.city ?? "");
@@ -98,17 +127,35 @@ Singleton {
         wind = j.current.wind_speed_10m;
         code = j.current.weather_code;
         isDay = j.current.is_day === 1;
+        uv = j.current.uv_index ?? null;
+        clouds = j.current.cloud_cover ?? null;
+        utcOffset = j.utc_offset_seconds ?? 0;
+        nowMs = Date.now();
+        updated = j.fetched_at ? localIso(j.fetched_at * 1000) : (j.current.time ?? "");
+
+        const h = j.hourly ?? {};
+        hourly = (h.time ?? []).map((time, i) => ({
+            time: time,
+            temp: h.temperature_2m?.[i],
+            code: h.weather_code?.[i],
+            day: h.is_day?.[i] === 1,
+            rain: h.precipitation_probability?.[i] ?? null
+        }));
 
         const d = j.daily ?? {};
         const out = [];
         for (let i = 0; i < (d.time ?? []).length; i++) {
             const [y, m, dd] = d.time[i].split("-").map(Number);
             out.push({
+                day: d.time[i],
                 date: new Date(y, m - 1, dd),
-                code: d.weather_code[i],
-                max: d.temperature_2m_max[i],
-                min: d.temperature_2m_min[i],
-                rain: d.precipitation_probability_max?.[i] ?? 0
+                sunrise: d.sunrise?.[i],
+                sunset: d.sunset?.[i],
+                precipitation: d.precipitation_sum?.[i] ?? null,
+                code: d.weather_code?.[i],
+                max: d.temperature_2m_max?.[i],
+                min: d.temperature_2m_min?.[i],
+                rain: d.precipitation_probability_max?.[i] ?? null
             });
         }
         daily = out;
