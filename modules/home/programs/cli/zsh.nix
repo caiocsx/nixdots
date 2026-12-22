@@ -26,7 +26,7 @@
       nrs = "nh os switch";
       nrbt = "nh os boot";
       nup = "nix flake update --flake ~/nixdots";
-      nupg = "nix flake update --flake ~/nixdots && nix flake check ~/nixdots && nh os switch";
+      nupg = "nup && nck && nrb && nrs";
     };
     plugins = [
       {
