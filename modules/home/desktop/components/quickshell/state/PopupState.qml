@@ -10,25 +10,23 @@ Singleton {
     property bool open: false
     property bool closing: false
     property string kind: ""
-    property var target: null
-    property var barWindow: null
+    property Item target: null
     property bool suppressGrab: false
 
-    function show(kind, target, barWindow) {
+    function show(kind, target) {
         closeTimer.stop();
         root.closing = false;
         root.kind = kind;
         root.target = target;
-        root.barWindow = barWindow;
         root.open = true;
     }
 
-    function toggle(kind, target, barWindow) {
+    function toggle(kind, target) {
         if (root.open && root.kind === kind) {
             close();
             return;
         }
-        show(kind, target, barWindow);
+        show(kind, target);
     }
 
     function close() {
@@ -46,7 +44,6 @@ Singleton {
             root.closing = false;
             root.kind = "";
             root.target = null;
-            root.barWindow = null;
             root.suppressGrab = false;
         }
     }

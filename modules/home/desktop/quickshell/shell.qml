@@ -3,70 +3,52 @@
 
 import QtQuick
 import Quickshell
-import Quickshell.Io
+import qs.ipc
 import qs.state
 import qs.services
-import qs.modules.bar
 import qs.modules.controlcenter
+import qs.modules.popups
+import qs.modules.bar
 import qs.modules.notifications
-import qs.popups
 
 ShellRoot {
     Bar {}
     NotificationPopups {}
+    BarIpc {}
+    ControlCenterIpc {}
+    NotificationsIpc {}
 
     Loader {
         active: PopupState.open || PopupState.closing
         sourceComponent: PopupHost {
-            barWindow: PopupState.barWindow
             target: PopupState.target
+            barWindow: target.QsWindow.window
         }
     }
 
     Loader {
         active: ShellState.controlCenterOpen || ShellState.controlCenterClosing
         sourceComponent: ControlCenter {
-            barWindow: ShellState.controlCenterWindow
             target: ShellState.controlCenterTarget
+            barWindow: target.QsWindow.window
             open: ShellState.controlCenterOpen
             onDismissed: ShellState.dismissControlCenter()
         }
     }
 
-    IpcHandler {
-        target: "bar"
-
-        function toggle(): void {
-            ShellState.shown = !ShellState.shown;
-        }
-        function show(): void {
-            ShellState.shown = true;
-        }
-        function hide(): void {
-            ShellState.shown = false;
-        }
+    Binding {
+        target: Network
+        property: "monitoring"
+        value: PopupState.open && PopupState.kind === "network"
     }
-
-    IpcHandler {
-        target: "notifications"
-
-        function toggle(): void {
-            if (ShellState.controlCenterWindow && ShellState.controlCenterTarget)
-                ShellState.toggleControlCenter(ShellState.controlCenterWindow, ShellState.controlCenterTarget, "notifications");
-        }
-        function open(): void {
-            if (ShellState.controlCenterWindow && ShellState.controlCenterTarget)
-                ShellState.openControlCenterTab("notifications", ShellState.controlCenterWindow, ShellState.controlCenterTarget);
-        }
-        function close(): void {
-            if (ShellState.controlCenterOpen && ShellState.controlCenterTab === "notifications")
-                ShellState.dismissControlCenter();
-        }
-        function dnd(): void {
-            Notifications.toggleDnd();
-        }
-        function clear(): void {
-            Notifications.clearAll();
-        }
+    Binding {
+        target: Bluetooth
+        property: "monitoring"
+        value: PopupState.open && PopupState.kind === "bluetooth"
+    }
+    Binding {
+        target: Notifications
+        property: "centerOpen"
+        value: ShellState.controlCenterOpen && ShellState.controlCenterTab === "notifications"
     }
 }

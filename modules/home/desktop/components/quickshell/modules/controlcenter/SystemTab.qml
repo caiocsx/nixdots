@@ -2,7 +2,7 @@ import QtQuick
 import QtQuick.Layouts
 import qs.config
 import qs.services
-import qs.components
+import "system"
 
 ColumnLayout {
     id: root
@@ -26,66 +26,6 @@ ColumnLayout {
         interval: 450
         running: root.visible
         onTriggered: SystemStats.refresh()
-    }
-
-    component UsageCard: ControlCard {
-        id: card
-        required property string icon
-        required property string title
-        required property string subtitle
-        required property real ratio
-        property bool available: true
-        readonly property color tint: ratio >= 0.9 ? Theme.rose : ratio >= 0.8 ? Theme.yellow : Theme.accent
-
-        Layout.fillWidth: true
-        Layout.preferredWidth: 1
-        implicitHeight: 190
-        ColumnLayout {
-            anchors.fill: parent
-            anchors.margins: Theme.popupPadding
-            spacing: Theme.gap
-            RowLayout {
-                spacing: Theme.cardSpacing
-                Text {
-                    text: card.icon
-                    font.family: Theme.iconFont
-                    font.pixelSize: Theme.iconSize
-                    color: Theme.accent
-                }
-                SectionHeader {
-                    text: card.title
-                    font.pixelSize: 12
-                    color: Theme.subtext
-                }
-            }
-            Text {
-                Layout.fillHeight: true
-                verticalAlignment: Text.AlignVCenter
-                text: card.available ? Math.round(card.ratio * 100) + "%" : "—"
-                color: Theme.text
-                font.family: Theme.font
-                font.pixelSize: 32
-                font.bold: true
-            }
-            Rectangle {
-                Layout.fillWidth: true
-                implicitHeight: 4
-                color: Theme.border
-                Rectangle {
-                    width: card.available ? parent.width * Math.max(0, Math.min(1, card.ratio)) : 0
-                    height: parent.height
-                    color: card.tint
-                }
-            }
-            Text {
-                Layout.fillWidth: true
-                text: card.subtitle
-                font.family: Theme.font
-                font.pixelSize: 12
-                color: Theme.subtext
-                elide: Text.ElideRight
-            }
-        }
     }
 
     GridLayout {
@@ -124,35 +64,5 @@ ColumnLayout {
         }
     }
 
-    SectionHeader {
-        text: "POWER PROFILE"
-    }
-
-    RowLayout {
-        visible: PowerProfile.available
-        Layout.fillWidth: true
-        spacing: Theme.compactSpacing
-        Repeater {
-            model: PowerProfile.profiles
-            QuickToggle {
-                required property string modelData
-                Layout.preferredWidth: 1
-                icon: modelData === "performance" ? Icons.speed : modelData === "power-saver" ? Icons.leaf : Icons.balance
-                label: PowerProfile.pretty(modelData)
-                checked: modelData === PowerProfile.current
-                busy: PowerProfile.applying
-                onToggled: PowerProfile.set(modelData)
-            }
-        }
-    }
-
-    Text {
-        Layout.fillWidth: true
-        visible: !PowerProfile.available || PowerProfile.error !== ""
-        text: PowerProfile.error || "Power profile service unavailable"
-        color: PowerProfile.error ? Theme.danger : Theme.muted
-        font.family: Theme.font
-        font.pixelSize: 12
-        wrapMode: Text.Wrap
-    }
+    PowerProfileSelector {}
 }

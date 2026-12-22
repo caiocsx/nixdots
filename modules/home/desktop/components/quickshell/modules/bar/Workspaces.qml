@@ -10,10 +10,10 @@ import qs.config
 Item {
     id: root
 
-    required property var monitor
+    required property ShellScreen monitor
     property int persistent: 5
 
-    readonly property var hyprMonitor: Hyprland.monitorFor(monitor)
+    readonly property HyprlandMonitor hyprMonitor: Hyprland.monitorFor(monitor)
     readonly property int activeId: hyprMonitor?.activeWorkspace?.id ?? -1
     readonly property var existing: Hyprland.workspaces.values.filter(w => w.id > 0)
 

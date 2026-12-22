@@ -17,7 +17,7 @@ import "tray"
 PopupWindow {
     id: popup
 
-    required property var barWindow
+    required property QsWindow barWindow
     required property Item target
     readonly property bool requestedOpen: PopupState.open && PopupState.kind !== ""
 

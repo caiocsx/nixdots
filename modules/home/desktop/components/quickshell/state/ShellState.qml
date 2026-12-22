@@ -17,16 +17,14 @@ Singleton {
             right: ["tray", "volume", "bluetooth", "network", "brightness", "battery"]
         })
 
+    property Item clockTarget: null
     property bool controlCenterOpen: false
     property bool controlCenterClosing: false
-    property var controlCenterWindow: null
-    property var controlCenterTarget: null
+    property Item controlCenterTarget: null
     property string controlCenterTab: "home"
 
-    function openControlCenterTab(tab, window, target) {
+    function openControlCenterTab(tab, target) {
         const nextTab = tab || "home";
-        if (window)
-            controlCenterWindow = window;
         if (target)
             controlCenterTarget = target;
         controlCenterTab = nextTab;
@@ -35,19 +33,19 @@ Singleton {
         controlCenterDismissGuard.stop();
     }
 
-    function toggleControlCenter(window, target, tab) {
+    function toggleControlCenter(target, tab) {
         const nextTab = tab || "home";
         if (controlCenterOpen) {
             if (controlCenterTab === nextTab || !tab) {
                 dismissControlCenter();
                 return;
             }
-            openControlCenterTab(nextTab, window, target);
+            openControlCenterTab(nextTab, target);
             return;
         }
         if (controlCenterClosing)
             return;
-        openControlCenterTab(nextTab, window, target);
+        openControlCenterTab(nextTab, target);
     }
 
     function dismissControlCenter() {

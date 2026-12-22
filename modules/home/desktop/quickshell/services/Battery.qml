@@ -14,11 +14,16 @@ Singleton {
         if (!available)
             return "";
         switch (device.state) {
-        case UPowerDeviceState.Charging: return "Charging";
-        case UPowerDeviceState.Discharging: return "Discharging";
-        case UPowerDeviceState.FullyCharged: return "Full";
-        case UPowerDeviceState.Empty: return "Empty";
-        default: return "Not charging";
+        case UPowerDeviceState.Charging:
+            return "Charging";
+        case UPowerDeviceState.Discharging:
+            return "Discharging";
+        case UPowerDeviceState.FullyCharged:
+            return "Full";
+        case UPowerDeviceState.Empty:
+            return "Empty";
+        default:
+            return "Not charging";
         }
     }
     readonly property string timeLeft: {

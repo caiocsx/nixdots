@@ -1,3 +1,5 @@
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
@@ -9,7 +11,7 @@ import qs.services
 PopupWindow {
     id: popup
 
-    required property var barWindow
+    required property QsWindow barWindow
     required property Item target
 
     signal dismissed
@@ -39,7 +41,8 @@ PopupWindow {
     HyprlandFocusGrab {
         windows: [popup]
         active: popup.useHyprlandGrab && popup.open && popup.visible
-        onCleared: if (popup.open) popup.dismissed()
+        onCleared: if (popup.open)
+            popup.dismissed()
     }
 
     onVisibleChanged: if (!popup.visible && popup.open)
@@ -62,7 +65,7 @@ PopupWindow {
             sequence: "Esc"
             context: Qt.WindowShortcut
             autoRepeat: false
-            enabled: popup.open && !PopupState.open
+            enabled: popup.open && !PopupState.open && !home.playerMenuOpen
             onActivated: popup.dismissed()
         }
 
@@ -166,7 +169,7 @@ PopupWindow {
                             anchors.fill: parent
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: ShellState.openControlCenterTab(modelData.id, popup.barWindow, popup.target)
+                            onClicked: ShellState.openControlCenterTab(modelData.id, popup.target)
                         }
                     }
                 }
@@ -194,6 +197,7 @@ PopupWindow {
                     spacing: 0
 
                     HomeTab {
+                        id: home
                         visible: popup.tab === "home"
                     }
                     CalendarTab {

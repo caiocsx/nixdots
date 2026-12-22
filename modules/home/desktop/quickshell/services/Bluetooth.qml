@@ -5,7 +5,6 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Bluetooth as Bluez
 import qs.config
-import qs.state
 
 Singleton {
     id: root
@@ -14,23 +13,21 @@ Singleton {
     readonly property bool available: !!adapter
     readonly property int powerState: adapter?.state ?? -1
     readonly property bool powered: powerState === Bluez.BluetoothAdapterState.Enabled
-    readonly property bool busy: powerDeadline.running || unblock.running
-        || powerState === Bluez.BluetoothAdapterState.Enabling
-        || powerState === Bluez.BluetoothAdapterState.Disabling
+    readonly property bool busy: powerDeadline.running || unblock.running || powerState === Bluez.BluetoothAdapterState.Enabling || powerState === Bluez.BluetoothAdapterState.Disabling
     readonly property bool desiredState: powerDeadline.running ? powerTarget : (powered || powerState === Bluez.BluetoothAdapterState.Enabling)
     property bool powerTarget: false
     property string error: ""
-    readonly property bool popupOpen: PopupState.open && PopupState.kind === "bluetooth"
+    property bool monitoring: false
     readonly property bool scanning: !!adapter?.discovering || scanTimer.running
 
     readonly property var devices: (adapter?.devices.values ?? []).map(d => ({
-        node: d,
-        mac: d.address,
-        name: d.name || d.deviceName || d.address,
-        connected: d.connected,
-        paired: d.paired,
-        battery: d.batteryAvailable ? String(Math.round(d.battery * 100)) : ""
-    })).sort((a, b) => b.connected - a.connected || a.name.localeCompare(b.name))
+                node: d,
+                mac: d.address,
+                name: d.name || d.deviceName || d.address,
+                connected: d.connected,
+                paired: d.paired,
+                battery: d.batteryAvailable ? String(Math.round(d.battery * 100)) : ""
+            })).sort((a, b) => b.connected - a.connected || a.name.localeCompare(b.name))
     readonly property var pairedDevices: devices.filter(d => d.paired || d.connected)
     readonly property var nearbyDevices: devices.filter(d => !d.paired && !d.connected)
     readonly property string device: powered ? devices.find(d => d.connected)?.name ?? "" : ""
@@ -85,7 +82,7 @@ Singleton {
         }
         if (!enabled)
             stopScan();
-        else if (popupOpen && !powerDeadline.running)
+        else if (monitoring && !powerDeadline.running)
             Qt.callLater(scan);
     }
 
@@ -124,7 +121,7 @@ Singleton {
     property var scanner: null
 
     function scan() {
-        if (!adapter || !powered || powerDeadline.running || scanning || !popupOpen)
+        if (!adapter || !powered || powerDeadline.running || scanning || !monitoring)
             return;
         scanTimer.restart();
         scanner = adapter;
@@ -145,10 +142,11 @@ Singleton {
             endPowerRequest("Bluetooth adapter changed.");
         if (pending)
             finish("Bluetooth adapter changed.");
-        if (adapter && powered && popupOpen)
+        if (adapter && powered && monitoring)
             scan();
     }
-    onPopupOpenChanged: if (!popupOpen) stopScan()
+    onMonitoringChanged: if (!monitoring)
+        stopScan()
     Timer {
         id: scanTimer
         interval: 8000
@@ -162,11 +160,16 @@ Singleton {
         if (!pending)
             return false;
         switch (pendingAction) {
-        case "pair": return !!target?.paired;
-        case "connect": return !!target?.connected;
-        case "disconnect": return !target?.connected;
-        case "forget": return !target || (!target.paired && !target.connected);
-        default: return false;
+        case "pair":
+            return !!target?.paired;
+        case "connect":
+            return !!target?.connected;
+        case "disconnect":
+            return !target?.connected;
+        case "forget":
+            return !target || (!target.paired && !target.connected);
+        default:
+            return false;
         }
     }
 
@@ -177,7 +180,8 @@ Singleton {
         error = message;
     }
 
-    onFinishedChanged: if (finished) Qt.callLater(confirmAction)
+    onFinishedChanged: if (finished)
+        Qt.callLater(confirmAction)
 
     function confirmAction() {
         if (finished)

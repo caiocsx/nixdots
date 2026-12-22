@@ -4,7 +4,6 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import Quickshell.Networking as NM
-import qs.state
 
 Singleton {
     id: root
@@ -27,7 +26,7 @@ Singleton {
     readonly property bool online: ethConnected || !!activeNetwork
     readonly property var knownNetworks: networks.filter(n => n.connected || (n.known && n.name !== retrySsid))
     readonly property var otherNetworks: networks.filter(n => !n.connected && (!n.known || n.name === retrySsid))
-    readonly property bool popupOpen: PopupState.open && PopupState.kind === "network"
+    property bool monitoring: false
     property string error: ""
 
     function preferredDevice(type) {
@@ -63,7 +62,7 @@ Singleton {
             powerDeadline.stop();
         if (!enabled)
             stopScan();
-        else if (popupOpen)
+        else if (monitoring)
             scan();
     }
 
@@ -74,7 +73,7 @@ Singleton {
     }
 
     function scan() {
-        if (!popupOpen || !enabled || !wifi || scanning)
+        if (!monitoring || !enabled || !wifi || scanning)
             return;
         scanner = wifi;
         scanner.scannerEnabled = true;
@@ -88,13 +87,13 @@ Singleton {
         scanner = null;
     }
 
-    onPopupOpenChanged: if (!popupOpen) {
+    onMonitoringChanged: if (!monitoring) {
         stopScan();
         clearConnectError();
         retrySsid = "";
     }
     Component.onDestruction: stopScan()
-    onWifiChanged: if (popupOpen) {
+    onWifiChanged: if (monitoring) {
         stopScan();
         scan();
     }
@@ -157,7 +156,7 @@ Singleton {
 
     function finish(message) {
         connectionDeadline.stop();
-        if (message && usingPassword && popupOpen) {
+        if (message && usingPassword && monitoring) {
             // Keep the retry form accessible without deleting saved profiles.
             retrySsid = connecting;
             connectErrorSsid = connecting;
@@ -200,7 +199,8 @@ Singleton {
 
     property string forgetting: ""
     readonly property bool profileExists: !!forgetting && networks.some(n => n.nmSettings.some(s => s.uuid === forgetting))
-    onProfileExistsChanged: if (!profileExists) Qt.callLater(confirmRemoval)
+    onProfileExistsChanged: if (!profileExists)
+        Qt.callLater(confirmRemoval)
 
     function confirmRemoval() {
         if (forgetting && !profileExists) {
@@ -250,7 +250,7 @@ Singleton {
         return (bytes / (1024 * 1024 * 1024)).toFixed(2) + " GB";
     }
 
-    readonly property string trafficDevice: ethConnected ? ethDevice : (activeNetwork ? wifi.name : "")
+    readonly property string trafficDevice: ethConnected ? ethDevice : (activeNetwork ? (wifi?.name ?? "") : "")
     property real rxRateBps: 0
     property real txRateBps: 0
     property real totalRxBytes: 0
@@ -259,7 +259,7 @@ Singleton {
 
     function sample(text) {
         const line = text.split("\n").find(row => row.split(":")[0].trim() === trafficDevice);
-        if (!line || !popupOpen || !trafficDevice)
+        if (!line || !monitoring || !trafficDevice)
             return;
         const fields = line.slice(line.indexOf(":") + 1).trim().split(/\s+/);
         const rx = Number(fields[0]), tx = Number(fields[8]);
@@ -278,7 +278,7 @@ Singleton {
         totalTxBytes = 0;
         rxRateBps = 0;
         txRateBps = 0;
-        if (popupOpen && trafficDevice)
+        if (monitoring && trafficDevice)
             counters.reload();
     }
 
@@ -291,9 +291,10 @@ Singleton {
     Timer {
         interval: 3000
         repeat: true
-        running: root.popupOpen && !!root.trafficDevice
+        running: root.monitoring && !!root.trafficDevice
         triggeredOnStart: true
-        onRunningChanged: if (!running) root.lastSample = 0
+        onRunningChanged: if (!running)
+            root.lastSample = 0
         onTriggered: counters.reload()
     }
 }
