@@ -66,8 +66,8 @@ in
     inherit (config.gtk.iconTheme) name package;
   };
   borders = {
-    radius = 8;
-    width = 0;
+    radius = 0;
+    width = 2;
   };
   gaps = {
     inner = 3;
@@ -76,7 +76,7 @@ in
   opacity = {
     activeWindow = 0.95;
     inactiveWindow = 0.85;
-    shell = 0.85;
+    shell = 0.90;
   };
   blur = {
     size = 6;
