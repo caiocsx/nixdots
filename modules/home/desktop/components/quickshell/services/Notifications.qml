@@ -5,21 +5,17 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Services.Notifications
 import qs.config
-import qs.state
 
-// Notification daemon (replaces swaync). Quickshell owns
-// org.freedesktop.Notifications, so swaync/mako/dunst must be disabled.
 Singleton {
     id: root
 
     property bool dnd: false
-    readonly property bool centerOpen: ShellState.controlCenterOpen && ShellState.controlCenterTab === "notifications"
+    property bool centerOpen: false
     property var times: ({})
 
     property alias popups: popupModel
 
     readonly property var list: server.trackedNotifications.values.slice().reverse()
-    // Count all tracked notifications, including ones already shown.
     readonly property int count: list.length
 
     readonly property var groups: {

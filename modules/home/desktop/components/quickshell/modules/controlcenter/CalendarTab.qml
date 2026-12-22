@@ -3,7 +3,6 @@ import QtQuick.Layouts
 import Quickshell
 import qs.config
 import qs.services
-import qs.components
 
 ColumnLayout {
     id: root
@@ -53,7 +52,6 @@ ColumnLayout {
         month = d.getMonth();
         showDay = true;
     }
-
 
     Layout.fillWidth: true
     Layout.alignment: Qt.AlignTop

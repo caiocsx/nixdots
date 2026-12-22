@@ -1,4 +1,4 @@
-// Transparent full-width top bar, one per monitor.
+pragma ComponentBehavior: Bound
 
 import QtQuick
 import Quickshell
@@ -25,7 +25,7 @@ Scope {
 
         PanelWindow {
             id: win
-            required property var modelData
+            required property ShellScreen modelData
 
             screen: modelData
             visible: ShellState.shown
@@ -43,15 +43,13 @@ Scope {
                 anchors.leftMargin: 6
                 anchors.verticalCenter: parent.verticalCenter
                 specs: root.layoutConfig.left
-                monitor: win.modelData
-                window: win
+                monitor: win.screen
             }
 
             Section {
                 anchors.centerIn: parent
                 specs: root.layoutConfig.center
-                monitor: win.modelData
-                window: win
+                monitor: win.screen
             }
 
             Section {
@@ -59,8 +57,7 @@ Scope {
                 anchors.rightMargin: 6
                 anchors.verticalCenter: parent.verticalCenter
                 specs: root.layoutConfig.right
-                monitor: win.modelData
-                window: win
+                monitor: win.screen
             }
         }
     }

@@ -5,7 +5,7 @@ import Quickshell.Services.SystemTray
 import Quickshell.Widgets
 import qs.config
 import qs.state
-import qs.components
+import qs.components.containers
 
 ColumnLayout {
     id: root

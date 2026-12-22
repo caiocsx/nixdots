@@ -7,7 +7,7 @@ import qs.state
 BarItem {
     id: root
 
-    required property var barWindow
+    Component.onCompleted: ShellState.clockTarget = root
     property string format: "HH:mm:ss"
     property string altFormat: "HH:mm - MMMM dd, yyyy"
     property bool allowAlternate: true
@@ -16,7 +16,7 @@ BarItem {
     tabular: true
     label: Qt.formatDateTime(ShellState.clock.date, alternate ? altFormat : format)
 
-    onClicked: ShellState.toggleControlCenter(root.barWindow, root, "home")
+    onClicked: ShellState.toggleControlCenter(root, "home")
     onRightClicked: if (allowAlternate)
         alternate = !alternate
 }

@@ -9,10 +9,10 @@ Singleton {
     id: root
 
     readonly property var modes: ({
-        "power-saver": Power.PowerProfile.PowerSaver,
-        "balanced": Power.PowerProfile.Balanced,
-        "performance": Power.PowerProfile.Performance
-    })
+            "power-saver": Power.PowerProfile.PowerSaver,
+            "balanced": Power.PowerProfile.Balanced,
+            "performance": Power.PowerProfile.Performance
+        })
     readonly property bool available: Config.powerProfilesEnabled && current !== ""
     readonly property string current: Object.keys(modes).find(key => modes[key] === Power.PowerProfiles.profile) ?? ""
     readonly property var profiles: !available ? [] : Object.keys(modes).filter(key => key !== "performance" || Power.PowerProfiles.hasPerformanceProfile)

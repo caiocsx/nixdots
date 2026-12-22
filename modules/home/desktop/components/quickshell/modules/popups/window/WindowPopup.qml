@@ -6,7 +6,8 @@ import Quickshell.Hyprland
 import qs.config
 import qs.state
 import qs.services
-import qs.components
+import qs.components.controls
+import qs.components.containers
 
 ColumnLayout {
     spacing: Theme.cardSpacing

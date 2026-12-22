@@ -1,3 +1,5 @@
+pragma ComponentBehavior: Bound
+
 // A single bar module, selected by name from the layout spec.
 
 import QtQuick
@@ -13,8 +15,7 @@ Item {
     id: root
 
     required property string spec
-    required property var monitor
-    required property var window
+    required property ShellScreen monitor
 
     readonly property string kind: spec.split(":")[0]
 
@@ -76,14 +77,13 @@ Item {
             visible: title !== ""
             icon: Icons.overview
             label: title
-            onClicked: PopupState.toggle("window", windowLabel, root.window)
+            onClicked: PopupState.toggle("window", windowLabel)
         }
     }
 
     Component {
         id: clockComponent
         ClockItem {
-            barWindow: root.window
             allowAlternate: false
         }
     }
@@ -91,7 +91,6 @@ Item {
     Component {
         id: dateComponent
         ClockItem {
-            barWindow: root.window
             format: "ddd dd MMM"
             allowAlternate: false
         }
@@ -100,7 +99,6 @@ Item {
     Component {
         id: dateTimeComponent
         ClockItem {
-            barWindow: root.window
             format: "ddd dd MMM  HH:mm"
             allowAlternate: false
         }
@@ -129,7 +127,7 @@ Item {
             id: networkItem
             icon: Network.ethConnected ? Icons.ethernet : Network.ssid !== "" ? Icons.wifiStrength[Math.min(4, Math.floor(Network.wifiSignal / 20))] : (!Network.hasWifi && Network.ethDevice !== "" ? Icons.ethernet : Icons.wifiOff)
             dimmed: !Network.online
-            onClicked: PopupState.toggle("network", networkItem, root.window)
+            onClicked: PopupState.toggle("network", networkItem)
             onMiddleClicked: if (Network.hasWifi)
                 Network.toggle()
         }
@@ -141,7 +139,7 @@ Item {
             id: bluetoothItem
             icon: !Bluetooth.powered ? Icons.bluetoothOff : Bluetooth.device !== "" ? Icons.bluetoothOn : Icons.bluetooth
             dimmed: !Bluetooth.powered
-            onClicked: PopupState.toggle("bluetooth", bluetoothItem, root.window)
+            onClicked: PopupState.toggle("bluetooth", bluetoothItem)
             onMiddleClicked: Bluetooth.toggle()
         }
     }
@@ -151,7 +149,7 @@ Item {
         BarItem {
             id: volumeItem
             icon: Icons.volumeForLevel(Audio.volume, Audio.muted)
-            onClicked: PopupState.toggle("volume", volumeItem, root.window)
+            onClicked: PopupState.toggle("volume", volumeItem)
             onMiddleClicked: Audio.toggleMute()
         }
     }
@@ -162,7 +160,7 @@ Item {
             id: brightnessItem
             visible: Config.brightnessAvailable && Brightness.available
             icon: Icons.brightness
-            onClicked: PopupState.toggle("brightness", brightnessItem, root.window)
+            onClicked: PopupState.toggle("brightness", brightnessItem)
         }
     }
 
@@ -174,7 +172,7 @@ Item {
             icon: Battery.percent <= 10 && !Battery.charging ? Icons.batteryAlert : Icons.batteryForLevel(Battery.percent, Battery.charging)
             label: Battery.percent + "%"
             iconColor: Battery.charging && Battery.percent <= 20 ? Theme.green : Battery.percent <= 10 && !Battery.charging ? Theme.danger : Battery.percent <= 20 && !Battery.charging ? Theme.warning : Theme.text
-            onClicked: PopupState.toggle("battery", batteryItem, root.window)
+            onClicked: PopupState.toggle("battery", batteryItem)
         }
     }
 
@@ -187,16 +185,9 @@ Item {
             label: String(Notifications.count)
             iconColor: Notifications.dnd ? Theme.text : Theme.accent
             dimmed: Notifications.dnd
-            onClicked: ShellState.toggleControlCenter(root.window, notificationItem, "notifications")
+            onClicked: ShellState.toggleControlCenter(notificationItem, "notifications")
             onRightClicked: Notifications.toggleDnd()
             onMiddleClicked: Notifications.clearAll()
-
-            Component.onCompleted: {
-                if (!ShellState.controlCenterWindow)
-                    ShellState.controlCenterWindow = root.window;
-                if (!ShellState.controlCenterTarget)
-                    ShellState.controlCenterTarget = notificationItem;
-            }
         }
     }
 
@@ -215,7 +206,7 @@ Item {
             readonly property bool hasItems: SystemTray.items.values.length > 0
             visible: hasItems
             icon: (PopupState.open && PopupState.kind === "tray") ? "" : ""
-            onClicked: PopupState.toggle("tray", trayItem, root.window)
+            onClicked: PopupState.toggle("tray", trayItem)
         }
     }
 

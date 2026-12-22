@@ -135,12 +135,12 @@ Singleton {
 
         const h = j.hourly ?? {};
         hourly = (h.time ?? []).map((time, i) => ({
-            time: time,
-            temp: h.temperature_2m?.[i],
-            code: h.weather_code?.[i],
-            day: h.is_day?.[i] === 1,
-            rain: h.precipitation_probability?.[i] ?? null
-        }));
+                    time: time,
+                    temp: h.temperature_2m?.[i],
+                    code: h.weather_code?.[i],
+                    day: h.is_day?.[i] === 1,
+                    rain: h.precipitation_probability?.[i] ?? null
+                }));
 
         const d = j.daily ?? {};
         const out = [];

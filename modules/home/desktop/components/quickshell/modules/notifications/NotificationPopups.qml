@@ -5,7 +5,7 @@ import Quickshell.Hyprland
 import qs.config
 import qs.services
 import qs.state
-import qs.components
+import qs.components.containers
 
 PanelWindow {
     id: root
