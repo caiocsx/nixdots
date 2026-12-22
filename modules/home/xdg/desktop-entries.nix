@@ -17,11 +17,10 @@ let
     thunar-volman-settings = pkgs.thunar-volman;
     uuctl = pkgs.uwsm;
     vicinae = pkgs.vicinae;
-    xarchiver = pkgs.xarchiver;
   };
 
   namedEntries = {
-    nvim = {
+    "org.neovim.nvim" = {
       package = pkgs.neovim;
       name = "Neovim";
     };
