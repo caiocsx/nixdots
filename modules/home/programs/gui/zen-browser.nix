@@ -120,7 +120,11 @@ in
         "zen.workspaces.continue-where-left-off" = true;
         "zen.view.compact.enable-at-startup" = true;
         "zen.view.compact.hide-tabbar" = true;
+        "zen.view.experimental-no-window-controls" = true;
         "zen.urlbar.behavior" = "float";
+        # Open script-created popup windows, such as Google OAuth, in tabs.
+        "browser.link.open_newwindow" = 3;
+        "browser.link.open_newwindow.restriction" = 0;
       };
       mods = [
         "e122b5d9-d385-4bf8-9971-e137809097d0" # No Top Sites
@@ -131,37 +135,31 @@ in
       ];
       pins = {
         "YouTube" = {
-          id = "9d8a8f91-7e29-4688-ae2e-da4e49d4a179";
           url = "https://youtube.com";
           isEssential = true;
           position = 101;
         };
         "Proton Mail" = {
-          id = "f02c8ad1-83e1-4b8d-9a72-6c3410e5b827";
           url = "https://mail.proton.me";
           isEssential = true;
           position = 102;
         };
         "Whatsapp" = {
-          id = "e4067f49-45aa-4200-9468-97c7296154f4";
           url = "https://web.whatsapp.com/";
           isEssential = true;
           position = 103;
         };
         "GitHub" = {
-          id = "4f765c89-2fca-4561-8a34-44ba1ddac904";
           url = "https://github.com";
           isEssential = true;
           position = 104;
         };
         "ChatGPT" = {
-          id = "9cbe689c-65f2-4400-a0ad-5efd052dad4b";
           url = "https://chatgpt.com";
           isEssential = true;
           position = 105;
         };
         "Reddit" = {
-          id = "48e8a119-5a14-4826-9545-91c8e8dd3bf6";
           url = "https://reddit.com";
           isEssential = true;
           position = 106;
@@ -169,27 +167,22 @@ in
       };
       spaces = {
         "Personal" = {
-          id = "c6de089c-410d-4206-961d-ab11f988d40a";
           position = 1000;
           icon = "🏠";
         };
         "Dev" = {
-          id = "f9db866c-da35-43a8-8863-d2ddb419b5ae";
           position = 2000;
           icon = "💻";
         };
         "Study" = {
-          id = "78aabdad-8aae-4fe0-8ff0-2a0c6c4ccc24";
           position = 3000;
           icon = "📚";
         };
         "Work" = {
-          id = "cdd10fab-4fc5-494b-9041-325e5759195b";
           position = 4000;
           icon = "💼";
         };
         "Shopping" = {
-          id = "01a3de97-93e1-44be-84b3-74c51e5b11e9";
           position = 5000;
           icon = "🛒";
         };
