@@ -12,6 +12,7 @@ let
       pkgs.hyprland
       pkgs.jq
       pkgs.slurp
+      pkgs.hyprpicker
       pkgs.wl-clipboard
     ];
     text = ''
@@ -39,6 +40,15 @@ let
 
       select_output() {
         slurp -o -r
+      }
+
+      freeze_screen() {
+        hyprpicker -r -z &
+        picker_pid=$!
+
+        trap 'kill "$picker_pid" 2>/dev/null || true' EXIT
+
+        sleep 0.2
       }
 
       main() {
@@ -78,6 +88,7 @@ let
         done
 
         sleep "$delay"
+        freeze_screen
 
         case "$mode" in
           region)
