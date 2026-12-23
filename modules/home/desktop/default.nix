@@ -2,6 +2,7 @@
 {
   imports = [
     ./hyprland
+    ./quickshell
     ./scripts
 
     ./awww.nix
