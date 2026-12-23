@@ -51,6 +51,23 @@
     }@inputs:
     {
       templates = import ./templates;
+      formatter.x86_64-linux =
+        let
+          pkgs = nixpkgs.legacyPackages.x86_64-linux;
+        in
+        pkgs.writeShellApplication {
+          name = "format-nixdots";
+          runtimeInputs = [ pkgs.findutils ];
+          text = ''
+            if (( $# == 0 )); then
+              set -- .
+            fi
+            find "$@" -name .git -prune -o -type f -name '*.nix' \
+              ! -name hardware-configuration.nix -exec ${pkgs.nixfmt}/bin/nixfmt {} +
+            find "$@" -name .git -prune -o -type f -name '*.qml' \
+              -exec ${pkgs.qt6.qtdeclarative}/bin/qmlformat -i {} +
+          '';
+        };
       nixosConfigurations =
         let
           commonModules = [

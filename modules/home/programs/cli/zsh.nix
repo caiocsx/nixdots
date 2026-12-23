@@ -19,6 +19,7 @@
       la = "eza -a";
       lah = "eza -lah";
       lt = "eza -aT";
+      nfm = "nix fmt ~/nixdots -- ~/nixdots";
       nck = "nix flake check ~/nixdots";
       ncl = "nh clean all";
       nrb = "nh os build";
