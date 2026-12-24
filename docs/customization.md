@@ -77,17 +77,17 @@ sudo nixos-rebuild build --flake .#myhost
 | Change | File or directory |
 | --- | --- |
 | Palette, fonts, icons, cursor | [`modules/nixos/theme/stylix.nix`](../modules/nixos/theme/stylix.nix) |
-| Shared colors, spacing, opacity, blur | [`modules/home/theme/tokens.nix`](../modules/home/theme/tokens.nix) |
+| Shared colors and fonts | [`modules/home/theme/tokens.nix`](../modules/home/theme/tokens.nix) |
 | Hyprland behavior and rules | [`modules/home/desktop/hyprland/config/`](../modules/home/desktop/hyprland/config/) |
 | Shortcuts and application commands | [`binds.nix`](../modules/home/desktop/hyprland/config/binds.nix) |
-| Vicinae settings and extensions | [`vicinae.nix`](../modules/home/desktop/components/vicinae.nix) |
-| Panel modules and styling | [`waybar.nix`](../modules/home/desktop/components/waybar.nix) |
-| Screenshots | [`screenshot.nix`](../modules/home/desktop/components/scripts/screenshot.nix) |
-| Lock screen and idle behavior | [`hyprlock.nix`](../modules/home/desktop/components/hyprlock.nix), [`hypridle.nix`](../modules/home/desktop/components/hypridle.nix) |
+| Vicinae settings and extensions | [`vicinae.nix`](../modules/home/desktop/vicinae.nix) |
+| Panel modules and styling | [`quickshell/config/`](../modules/home/desktop/quickshell/config/) |
+| Screenshots | [`screenshot.nix`](../modules/home/desktop/scripts/screenshot.nix) |
+| Lock screen and idle behavior | [`hyprlock.nix`](../modules/home/desktop/hyprlock.nix), [`hypridle.nix`](../modules/home/desktop/hypridle.nix) |
 | Default applications and launcher entries | [`modules/home/xdg/`](../modules/home/xdg/) |
 | Thunar archive integration | [`thunar.nix`](../modules/nixos/programs/thunar.nix) |
 
-Stylix supplies the base palette and fonts; the custom desktop components consume the shared theme tokens. To choose another theme, change `stylix.base16Scheme` in `modules/nixos/theme/stylix.nix` to your preferred Base16 scheme and review `stylix.polarity` for a light or dark appearance. Fonts, icons, and cursor settings live in the same file. Use `modules/home/theme/tokens.nix` for shared component styling such as spacing, opacity, and blur.
+Stylix supplies the base palette and fonts; the custom desktop components consume the shared theme tokens. To choose another theme, change `stylix.base16Scheme` in `modules/nixos/theme/stylix.nix` to your preferred Base16 scheme and review `stylix.polarity` for a light or dark appearance. Fonts, icons, and cursor settings live in the same file. Adjust typography and spacing in `quickshell/config/core/Theme.qml`. Window gaps, opacity and blur live in `hyprland/config/settings.nix`.
 
 The `apps` set in `binds.nix` defines the terminal, file manager, browser, editor, and system monitor commands. When replacing one, also update its package/module, relevant MIME associations, and desktop entry overrides. Shortcut descriptions are declared alongside their binds and can be searched with `SUPER + Alt + K`. Launcher settings and extensions are in `vicinae.nix`; the Hyprland workspace rules match application window classes in `rules.nix`.
 

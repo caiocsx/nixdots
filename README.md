@@ -26,7 +26,7 @@ The shared configuration installs and configures the following desktop component
 | Area | Installed and configured |
 | --- | --- |
 | Compositor and session | Hyprland, UWSM, Ly |
-| Desktop shell | Waybar, SwayNotificationCenter, Vicinae, Hyprlock, Hypridle |
+| Desktop shell | Quickshell, Vicinae, Hyprlock, Hypridle |
 | Desktop utilities | Clipboard, power, emoji, wallpaper, and screenshot tools |
 | Wallpaper and display | awww, Hyprsunset |
 | Theme, icons, and fonts | Stylix, Papirus, Bibata, Inter, Noto, JetBrains Mono Nerd Font |
@@ -79,7 +79,7 @@ List available templates with `nix flake show ~/nixdots`, then copy one into a p
 │   │   ├── services/         # Audio, networking, login, and more
 │   │   └── theme/            # Stylix palette, fonts, icons, and cursor
 │   └── home/
-│       ├── desktop/          # Hyprland, Waybar, Vicinae, and scripts
+│       ├── desktop/          # Hyprland, Quickshell, Vicinae, and scripts
 │       ├── programs/         # CLI and GUI application configuration
 │       ├── theme/            # Shared theme tokens and target overrides
 │       └── xdg/              # MIME associations, launchers, and directories
