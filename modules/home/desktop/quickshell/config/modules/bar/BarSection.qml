@@ -4,5 +4,5 @@ import qs.core
 
 RowLayout {
     anchors.verticalCenter: parent.verticalCenter
-    spacing: Theme.spacing
+    spacing: Theme.spacing.lg
 }

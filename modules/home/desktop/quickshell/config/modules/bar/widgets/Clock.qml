@@ -1,10 +1,6 @@
-import QtQuick
-import qs.services
-import qs.core
+import qs.components
+import qs.services as Services
 
-Text {
-    text: Time.formattedTime
-    color: Theme.foreground
-    font.family: Theme.fontFamily
-    font.pixelSize: Theme.fontSize
+StyledText {
+    text: Services.Time.formattedTime
 }

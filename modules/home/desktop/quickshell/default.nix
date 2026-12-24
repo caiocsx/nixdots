@@ -7,13 +7,22 @@
 
 let
   quickshellSource = "${config.home.homeDirectory}/nixdots/modules/home/desktop/quickshell/config";
+  componentFiles = map (name: "components/${name}") (
+    builtins.attrNames (builtins.readDir ./config/components)
+  );
 
   quickshellFiles =
-    builtins.filter (name: name != "core") (builtins.attrNames (builtins.readDir ./config))
-    ++ [ "core/Theme.qml" ];
+    builtins.filter (name: name != "core" && name != "components") (
+      builtins.attrNames (builtins.readDir ./config)
+    )
+    ++ componentFiles
+    ++ [
+      "core/Theme.qml"
+      "core/Icons.qml"
+    ];
 
   quickshellConfig = pkgs.runCommand "quickshell-config" { } ''
-        mkdir -p "$out/core"
+        mkdir -p "$out/core" "$out/components"
 
         ${builtins.concatStringsSep "\n" (
           map (file: ''
@@ -32,7 +41,6 @@ let
     var red = "${theme.colors.red}"
     var yellow = "${theme.colors.yellow}"
     var green = "${theme.colors.green}"
-    var radius = ${toString theme.borders.radius}
     var fontFamily = "${theme.fonts.monospace.regular}"
     EOF
   '';
@@ -44,4 +52,8 @@ in
     activeConfig = "default";
     configs.default = quickshellConfig;
   };
+
+  home.packages = [
+    pkgs.qt6.qtdeclarative
+  ];
 }

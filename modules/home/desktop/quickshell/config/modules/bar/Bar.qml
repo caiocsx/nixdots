@@ -12,13 +12,14 @@ PanelWindow {
         right: true
     }
 
-    implicitHeight: Theme.barHeight
+    visible: BarState.visible
+    implicitHeight: 36
     color: "transparent"
 
     Item {
         anchors.fill: parent
-        anchors.leftMargin: Theme.spacing
-        anchors.rightMargin: Theme.spacing
+        anchors.leftMargin: Theme.spacing.xl
+        anchors.rightMargin: Theme.spacing.xl
 
         BarSection {
             anchors.left: parent.left
@@ -36,6 +37,7 @@ PanelWindow {
 
         BarSection {
             anchors.right: parent.right
+
         }
     }
 }

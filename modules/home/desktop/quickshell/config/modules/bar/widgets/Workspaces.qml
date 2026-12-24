@@ -1,7 +1,10 @@
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Hyprland
+import qs.components
 import qs.core
 
 Item {
@@ -12,81 +15,55 @@ Item {
 
     readonly property HyprlandMonitor hyprlandMonitor: Hyprland.monitorFor(monitor)
     readonly property int activeWorkspaceId: hyprlandMonitor?.activeWorkspace?.id ?? -1
-    readonly property var existingWorkspaces: Hyprland.workspaces.values.filter(workspace => workspace.id > 0)
+    readonly property list<int> occupiedIds: Hyprland.workspaces.values.filter(workspace => workspace.id > 0 && workspace.monitor?.name === root.monitor.name).map(workspace => workspace.id)
 
-    readonly property var workspaceIds: {
+    readonly property list<int> workspaceIds: {
         const ids = new Set();
         for (let id = 1; id <= persistent; id++)
             ids.add(id);
-        for (const workspace of existingWorkspaces) {
-            if (workspace.monitor?.name === monitor.name)
-                ids.add(workspace.id);
-        }
+        for (const id of occupiedIds)
+            ids.add(id);
         return Array.from(ids).sort((a, b) => a - b);
     }
 
-    implicitWidth: workspaceRow.implicitWidth + 16
+    implicitWidth: workspaceRow.implicitWidth
     implicitHeight: workspaceRow.implicitHeight
 
     RowLayout {
         id: workspaceRow
         anchors.centerIn: parent
-        spacing: 8
+        spacing: Theme.spacing.md
 
         Repeater {
             model: root.workspaceIds
 
-            Rectangle {
+            ButtonBase {
                 id: indicator
                 required property int modelData
 
                 readonly property bool current: modelData === root.activeWorkspaceId
-                readonly property bool occupied: root.existingWorkspaces.some(
-                    workspace => workspace.id === modelData && workspace.monitor?.name === root.monitor.name
-                )
+                readonly property bool occupied: root.occupiedIds.includes(indicator.modelData)
 
                 implicitWidth: current ? 24 : 8
                 implicitHeight: 8
-                radius: Theme.radius
-                color: current
-                    ? Theme.accent
-                    : occupied
-                        ? Theme.foreground
-                        : Qt.rgba(Theme.muted.r, Theme.muted.g, Theme.muted.b, 0.35)
+                color: current ? Theme.accent : occupied ? Theme.foreground : Theme.withAlpha(Theme.muted, 0.3)
 
                 Behavior on implicitWidth {
                     NumberAnimation {
-                        duration: 150
-                        easing.type: Easing.OutCubic
+                        duration: Theme.animation.normal
+                        easing.type: Theme.animation.easing
                     }
                 }
 
                 Behavior on color {
-                    ColorAnimation { duration: 120 }
-                }
-
-                MouseArea {
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    acceptedButtons: Qt.LeftButton | Qt.RightButton
-                    cursorShape: Qt.PointingHandCursor
-
-                    onClicked: event => {
-                        if (event.button === Qt.RightButton) {
-                            Hyprland.dispatch(
-                                Hyprland.usingLua
-                                    ? "hl.plugin.hyprexpo.expo('toggle')"
-                                    : "hyprexpo:expo toggle"
-                            );
-                        } else {
-                            Hyprland.dispatch(
-                                Hyprland.usingLua
-                                    ? "hl.dsp.focus({ workspace = " + indicator.modelData + " })"
-                                    : "workspace " + indicator.modelData
-                            );
-                        }
+                    ColorAnimation {
+                        duration: Theme.animation.fast
                     }
                 }
+
+                acceptedButtons: Qt.LeftButton | Qt.RightButton
+                onClicked: Hyprland.dispatch(Hyprland.usingLua ? "hl.dsp.focus({ workspace = " + indicator.modelData + " })" : "workspace " + indicator.modelData)
+                onRightClicked: Hyprland.dispatch(Hyprland.usingLua ? "hl.plugin.hyprexpo.expo('toggle')" : "hyprexpo:expo toggle")
             }
         }
     }

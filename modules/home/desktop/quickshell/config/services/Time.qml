@@ -10,6 +10,6 @@ Singleton {
     }
 
     readonly property date now: clock.date
-    readonly property string formattedTime: Qt.formatDateTime(clock.date, "HH:mm")
-    readonly property string formattedDate: Qt.formatDateTime(clock.date, "ddd, dd MMM")
+    readonly property string formattedTime: Qt.formatDateTime(now, "HH:mm")
+    readonly property string formattedDate: Qt.formatDateTime(now, "ddd, dd MMM")
 }
