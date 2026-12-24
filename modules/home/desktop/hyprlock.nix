@@ -6,7 +6,7 @@
   ...
 }:
 let
-  colors = lib.mapAttrs (_: theme.toRgb) theme.colors;
+  colors = lib.mapAttrs (_: color: "rgb(${lib.removePrefix "#" color})") theme.colors;
 in
 {
   programs.hyprlock = {
@@ -21,8 +21,8 @@ in
           monitor = "";
           path = "${config.xdg.cacheHome}/wallpapers/lockscreen";
           color = colors.background;
-          blur_size = theme.blur.size;
-          blur_passes = theme.blur.passes;
+          blur_size = 6;
+          blur_passes = 3;
           brightness = 0.6;
         }
       ];
@@ -33,7 +33,7 @@ in
           position = "0, 405";
           halign = "center";
           valign = "center";
-          font_family = "${theme.fonts.monospace.proportional} Bold";
+          font_family = "${theme.fonts.monospace} Bold";
           font_size = 30;
           color = colors.foreground;
         }
@@ -43,7 +43,7 @@ in
           position = "0, 310";
           halign = "center";
           valign = "center";
-          font_family = "${theme.fonts.monospace.proportional} Bold";
+          font_family = "${theme.fonts.monospace} Bold";
           font_size = 100;
           color = colors.muted;
         }
@@ -56,7 +56,7 @@ in
           halign = "center";
           valign = "center";
           fade_on_empty = true;
-          font_family = theme.fonts.monospace.proportional;
+          font_family = theme.fonts.monospace;
           font_color = colors.foreground;
           placeholder_text = " Enter Password";
           outline_thickness = 2;

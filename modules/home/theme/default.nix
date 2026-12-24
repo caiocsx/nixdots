@@ -1,15 +1,8 @@
-{
-  config,
-  lib,
-  pkgs,
-  ...
-}:
+{ config, ... }:
 {
   imports = [
     ./stylix.nix
   ];
 
-  _module.args.theme = import ./tokens.nix {
-    inherit config lib pkgs;
-  };
+  _module.args.theme = import ./tokens.nix { inherit config; };
 }

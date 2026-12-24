@@ -2,9 +2,9 @@
 {
   wayland.windowManager.hyprland.settings.config = {
     general = {
-      border_size = theme.borders.width;
-      gaps_in = theme.gaps.inner;
-      gaps_out = theme.gaps.outer;
+      border_size = 2;
+      gaps_in = 3;
+      gaps_out = 10;
       "col.active_border" = theme.colors.accent;
       "col.inactive_border" = theme.colors.surface;
       layout = "dwindle";
@@ -14,13 +14,13 @@
       force_split = 2;
     };
     decoration = {
-      rounding = theme.borders.radius;
-      active_opacity = theme.opacity.activeWindow;
-      inactive_opacity = theme.opacity.inactiveWindow;
+      rounding = 0;
+      active_opacity = 0.95;
+      inactive_opacity = 0.85;
       blur = {
         enabled = true;
-        size = theme.blur.size;
-        passes = theme.blur.passes;
+        size = 6;
+        passes = 3;
         popups = true;
         input_methods = true;
       };
@@ -44,7 +44,7 @@
       force_zero_scaling = true;
     };
     misc = {
-      font_family = theme.fonts.monospace.proportional;
+      font_family = theme.fonts.monospace;
       force_default_wallpaper = 0;
       disable_hyprland_logo = true;
       disable_splash_rendering = true;

@@ -2,7 +2,7 @@
   inputs,
   lib,
   pkgs,
-  theme,
+  config,
   ...
 }:
 {
@@ -15,8 +15,8 @@
       hypr-keybinds
     ];
     settings = {
-      theme.dark.icon_theme = theme.icons.name;
-      launcher_window.rounding = theme.borders.radius;
+      theme.dark.icon_theme = config.gtk.iconTheme.name;
+      launcher_window.rounding = 0;
       font.rendering = "native";
       core.entrypoints = {
         manage-fallback.enabled = false;
@@ -33,7 +33,7 @@
       theme.enabled = false;
       wm.enabled = false;
       launcher_window = {
-        opacity = lib.mkForce theme.opacity.shell;
+        opacity = lib.mkForce 0.90;
         material = "blur";
       };
       applications = {

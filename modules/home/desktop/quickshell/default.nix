@@ -41,7 +41,7 @@ let
     var red = "${theme.colors.red}"
     var yellow = "${theme.colors.yellow}"
     var green = "${theme.colors.green}"
-    var fontFamily = "${theme.fonts.monospace.regular}"
+    var fontFamily = "${theme.fonts.monospace}"
     EOF
   '';
 in
