@@ -38,6 +38,9 @@ PanelWindow {
         BarSection {
             anchors.right: parent.right
 
+            Audio {}
+            Bluetooth {}
+            Network {}
         }
     }
 }
