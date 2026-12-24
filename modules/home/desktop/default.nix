@@ -11,8 +11,6 @@
     ./hyprsunset.nix
     ./packages.nix
     ./polkit.nix
-    ./swaync.nix
     ./vicinae.nix
-    ./waybar.nix
   ];
 }

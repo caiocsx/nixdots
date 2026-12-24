@@ -166,9 +166,7 @@ in
       ))
 
       # --- System ---
-      (bind "SUPER + X" "System: Toggle Waybar visibility" (
-        dsp.exec "${pkgs.systemd}/bin/systemctl --user kill --signal=SIGUSR1 --kill-whom=main waybar.service"
-      ))
+      (bind "SUPER + X" "System: Toggle bar visibility" (dsp.exec "qs -c default ipc call bar toggle"))
       (bind "SUPER + ESCAPE" "System: Open power menu" (dsp.exec "vicinae vicinae://launch/power"))
       (bind "SUPER + CTRL + L" "System: Lock screen" (dsp.exec "hyprlock"))
       (bindOpts "XF86Sleep" "System: Suspend computer" (dsp.exec "${pkgs.systemd}/bin/systemctl suspend")
@@ -176,17 +174,6 @@ in
       )
       (bind "SUPER + ALT + M" "System: Open system monitor" (
         dsp.app "${apps.terminal} -e ${apps.systemMonitor}"
-      ))
-
-      # --- Notifications ---
-      (bind "SUPER + A" "Notifications: Toggle notification center" (
-        dsp.exec "swaync-client --toggle-panel --skip-wait"
-      ))
-      (bind "SUPER + SHIFT + A" "Notifications: Dismiss all notifications" (
-        dsp.exec "swaync-client --close-all --skip-wait"
-      ))
-      (bind "SUPER + CTRL + A" "Notifications: Toggle do not disturb" (
-        dsp.exec "swaync-client --toggle-dnd --skip-wait"
       ))
 
       # --- Wallpaper ---

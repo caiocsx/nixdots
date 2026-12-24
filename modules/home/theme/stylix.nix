@@ -8,7 +8,5 @@
     };
     hyprland.enable = false;
     hyprlock.enable = false;
-    swaync.enable = false;
-    waybar.enable = false;
   };
 }

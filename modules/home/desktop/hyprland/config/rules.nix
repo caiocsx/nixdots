@@ -84,24 +84,6 @@
         no_anim = true;
       }
       {
-        name = "blur-waybar";
-        match = {
-          namespace = "^(waybar)$";
-        };
-        blur = true;
-        ignore_alpha = 0.1;
-        blur_popups = true;
-      }
-      {
-        name = "blur-swaync";
-        match = {
-          namespace = "^(swaync-control-center|swaync-notification-window)$";
-        };
-        blur = true;
-        ignore_alpha = 0.1;
-        animation = "slide left";
-      }
-      {
         name = "blur-vicinae";
         match = {
           namespace = "vicinae";
