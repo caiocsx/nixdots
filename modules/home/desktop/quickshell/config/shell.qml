@@ -7,6 +7,7 @@ ShellRoot {
 
         Bar {
             required property ShellScreen modelData
+
             screen: modelData
         }
     }

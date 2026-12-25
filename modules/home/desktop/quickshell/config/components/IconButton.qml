@@ -1,4 +1,3 @@
-import QtQuick
 import qs.core
 
 ButtonBase {
@@ -6,7 +5,7 @@ ButtonBase {
     property alias iconColor: glyph.color
     property alias iconSize: glyph.font.pixelSize
 
-    padding: Theme.spacing.sm
+    padding: Theme.spacing.md
     implicitWidth: implicitHeight
     implicitHeight: Math.max(glyph.implicitWidth, glyph.implicitHeight) + 2 * padding
 

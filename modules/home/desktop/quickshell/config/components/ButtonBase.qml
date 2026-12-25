@@ -1,5 +1,4 @@
 import QtQuick
-import qs.core
 
 Rectangle {
     id: root
@@ -19,6 +18,7 @@ Rectangle {
 
     Item {
         id: body
+
         anchors.centerIn: parent
         width: childrenRect.width
         height: childrenRect.height
@@ -26,6 +26,7 @@ Rectangle {
 
     MouseArea {
         id: mouse
+
         anchors.fill: parent
         hoverEnabled: true
         cursorShape: Qt.PointingHandCursor

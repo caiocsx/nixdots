@@ -1,7 +1,6 @@
-import QtQuick
-import qs.components
 import qs.core
 import qs.services as Services
+import qs.components
 
 IconButton {
     enabled: Services.Bluetooth.available
