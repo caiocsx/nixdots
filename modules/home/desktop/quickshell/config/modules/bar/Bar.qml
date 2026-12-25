@@ -1,6 +1,7 @@
-import QtQuick
 import Quickshell
+import QtQuick
 import qs.core
+import qs.modules.bar.menus.audio
 import qs.modules.bar.widgets
 
 PanelWindow {
@@ -16,10 +17,16 @@ PanelWindow {
     implicitHeight: 36
     color: "transparent"
 
+    Component {
+        id: audioMenu
+
+        AudioMenu {}
+    }
+
     Item {
         anchors.fill: parent
-        anchors.leftMargin: Theme.spacing.xl
-        anchors.rightMargin: Theme.spacing.xl
+        anchors.leftMargin: Theme.spacing.xxl
+        anchors.rightMargin: Theme.spacing.xxl
 
         BarSection {
             anchors.left: parent.left
@@ -38,7 +45,12 @@ PanelWindow {
         BarSection {
             anchors.right: parent.right
 
-            Audio {}
+            Audio {
+                id: audio
+
+                onClicked: BarState.popup.toggle(audio, audioMenu)
+            }
+
             Bluetooth {}
             Network {}
         }

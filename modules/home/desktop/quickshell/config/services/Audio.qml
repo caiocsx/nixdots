@@ -2,44 +2,57 @@ pragma Singleton
 
 import Quickshell
 import Quickshell.Services.Pipewire
+import QtQml
 
 Singleton {
     id: root
 
-    readonly property PwNode sink: Pipewire.defaultAudioSink
-    readonly property PwNode source: Pipewire.defaultAudioSource
+    component Channel: QtObject {
+        id: channel
 
-    PwObjectTracker {
-        objects: [root.sink, root.source]
+        required property PwNode current
+        required property list<PwNode> devices
+
+        readonly property bool available: !!current?.audio
+        readonly property real volume: current?.audio?.volume ?? 0
+        readonly property int volumePercent: Math.round(volume * 100)
+        readonly property bool muted: current?.audio?.muted ?? false
+
+        readonly property PwObjectTracker tracker: PwObjectTracker {
+            objects: [channel.current]
+        }
+
+        function deviceName(node: PwNode): string {
+            return node.nickname || node.description || node.name;
+        }
+
+        function selectDevice(node: PwNode): void {
+            if (node.isSink)
+                Pipewire.preferredDefaultAudioSink = node;
+            else
+                Pipewire.preferredDefaultAudioSource = node;
+        }
+
+        function setVolume(value: real): void {
+            if (available)
+                current.audio.volume = Math.max(0, Math.min(1, value));
+        }
+
+        function toggleMute(): void {
+            if (available)
+                current.audio.muted = !muted;
+        }
     }
 
-    readonly property bool hasOutput: !!sink?.audio
-    readonly property real volume: sink?.audio?.volume ?? 0
-    readonly property int volumePercent: Math.round(volume * 100)
-    readonly property bool muted: sink?.audio?.muted ?? false
+    readonly property list<PwNode> devices: Pipewire.nodes.values.filter(node => !node.isStream && node.audio)
 
-    readonly property bool hasMic: !!source?.audio
-    readonly property real micVolume: source?.audio?.volume ?? 0
-    readonly property int micVolumePercent: Math.round(micVolume * 100)
-    readonly property bool micMuted: source?.audio?.muted ?? false
-
-    function setVolume(value: real): void {
-        if (sink?.audio)
-            sink.audio.volume = Math.max(0, Math.min(1, value));
+    readonly property Channel output: Channel {
+        current: Pipewire.defaultAudioSink
+        devices: root.devices.filter(node => node.isSink)
     }
 
-    function toggleMute(): void {
-        if (sink?.audio)
-            sink.audio.muted = !sink.audio.muted;
-    }
-
-    function setMicVolume(value: real): void {
-        if (source?.audio)
-            source.audio.volume = Math.max(0, Math.min(1, value));
-    }
-
-    function toggleMicMute(): void {
-        if (source?.audio)
-            source.audio.muted = !source.audio.muted;
+    readonly property Channel input: Channel {
+        current: Pipewire.defaultAudioSource
+        devices: root.devices.filter(node => !node.isSink)
     }
 }

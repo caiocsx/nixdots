@@ -1,27 +1,21 @@
-import QtQuick
-import qs.components
 import qs.core
 import qs.services as Services
+import qs.components
 
 IconButton {
-    visible: Services.Audio.hasOutput
-    acceptedButtons: Qt.RightButton
+    readonly property Services.Audio.Channel output: Services.Audio.output
+
+    visible: output.available
+    acceptedButtons: Qt.LeftButton | Qt.RightButton
     iconSize: Theme.font.lg - 1
 
-    icon: {
-        if (Services.Audio.muted)
-            return Icons.volumeMuted;
+    icon: Icons.volumeIcon(output.volume, output.muted)
 
-        const levels = Icons.volumeLevels;
-        const index = Math.floor(Services.Audio.volume * levels.length);
-        return levels[Math.min(index, levels.length - 1)];
-    }
+    iconColor: output.muted ? Theme.withAlpha(Theme.muted, 0.7) : Theme.foreground
 
-    iconColor: Services.Audio.muted ? Theme.withAlpha(Theme.muted, 0.7) : Theme.foreground
-
-    onRightClicked: Services.Audio.toggleMute()
+    onRightClicked: output.toggleMute()
     onScrolled: delta => {
         if (delta !== 0)
-            Services.Audio.setVolume(Services.Audio.volume + Math.sign(delta) * 0.05);
+            output.setVolume(output.volume + Math.sign(delta) * 0.05);
     }
 }
