@@ -53,6 +53,11 @@
       templates = import ./templates;
       nixosConfigurations =
         let
+          user = rec {
+            name = "caiocsx";
+            home = "/home/${name}";
+          };
+
           commonModules = [
             home-manager.nixosModules.home-manager
             inputs.stylix.nixosModules.stylix
@@ -61,8 +66,8 @@
               home-manager = {
                 useGlobalPkgs = true;
                 useUserPackages = true;
-                extraSpecialArgs = { inherit inputs; };
-                users.caiocsx = import ./modules/home;
+                extraSpecialArgs = { inherit inputs user; };
+                users.${user.name} = import ./modules/home;
               };
             }
           ];
@@ -70,12 +75,12 @@
         {
           atlas = nixpkgs.lib.nixosSystem {
             system = "x86_64-linux";
-            specialArgs = { inherit inputs; };
+            specialArgs = { inherit inputs user; };
             modules = commonModules ++ [ ./hosts/atlas/configuration.nix ];
           };
           hyperion = nixpkgs.lib.nixosSystem {
             system = "x86_64-linux";
-            specialArgs = { inherit inputs; };
+            specialArgs = { inherit inputs user; };
             modules = commonModules ++ [ ./hosts/hyperion/configuration.nix ];
           };
         };

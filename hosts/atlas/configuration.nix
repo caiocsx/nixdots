@@ -1,4 +1,4 @@
-{ ... }:
+{ user, ... }:
 {
   imports = [
     ./hardware-configuration.nix
@@ -19,7 +19,7 @@
     variant = "intl";
   };
 
-  home-manager.users.caiocsx.imports = [ ./home.nix ];
+  home-manager.users.${user.name}.imports = [ ./home.nix ];
   networking.hostName = "atlas";
   system.stateVersion = "26.05";
 }

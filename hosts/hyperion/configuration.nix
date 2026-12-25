@@ -1,4 +1,4 @@
-{ ... }:
+{ user, ... }:
 {
   imports = [
     ./hardware-configuration.nix
@@ -14,7 +14,7 @@
 
   services.xserver.xkb.layout = "br";
 
-  home-manager.users.caiocsx.imports = [ ./home.nix ];
+  home-manager.users.${user.name}.imports = [ ./home.nix ];
   networking.hostName = "hyperion";
   system.stateVersion = "26.05";
 }

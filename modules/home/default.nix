@@ -1,4 +1,4 @@
-{ ... }:
+{ user, ... }:
 {
   imports = [
     ./desktop
@@ -9,8 +9,8 @@
   ];
 
   home = {
-    username = "caiocsx";
-    homeDirectory = "/home/caiocsx";
+    username = user.name;
+    homeDirectory = user.home;
     stateVersion = "26.05";
   };
 

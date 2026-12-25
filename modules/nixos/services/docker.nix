@@ -1,7 +1,7 @@
-{ ... }:
+{ user, ... }:
 {
   virtualisation.docker.enable = true;
-  users.users.caiocsx.extraGroups = [
+  users.users.${user.name}.extraGroups = [
     "docker"
   ];
 }
