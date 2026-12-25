@@ -13,8 +13,8 @@ The commands use concrete examples throughout:
 | `/dev/nvme0n1p2` | Your Btrfs partition |
 | `/dev/nvme0n1p3` | Your swap partition |
 | `atlas` | Your selected flake host, such as `hyperion` |
-| `caiocsx` | Your username, also updated in the Nix configuration |
-| `/home/caiocsx` | Your configured home directory |
+| `caiocsx` | `user.name` in `flake.nix`, shared by both hosts |
+| `/home/caiocsx` | `user.home` in `flake.nix`, derived from `user.name` by default |
 | `users` | Your primary user group, if you changed it in the Nix configuration |
 
 Replace these examples directly in commands and configuration files. Keep `flake.lock` unchanged for the first installation.
@@ -93,10 +93,10 @@ git clone https://github.com/caiocsx/nixdots.git /mnt/etc/nixdots
 cd /mnt/etc/nixdots
 nixos-generate-config --root /mnt
 cp /mnt/etc/nixos/hardware-configuration.nix hosts/atlas/hardware-configuration.nix
-git add -A
+git add hosts/atlas/hardware-configuration.nix
 ```
 
-Replace the clone URL with your fork's URL. This replaces the selected host's hardware file with settings generated for your machine. Stage the generated file so the Git-backed flake includes it.
+Use your fork's URL and the same host name in both file paths and the installation command. The `cp` command replaces that host's hardware file. If you created additional files in the live environment, stage those too.
 
 ### 5. Install and set passwords
 
