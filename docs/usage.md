@@ -4,7 +4,7 @@
 
 At Ly, select the Hyprland session managed by UWSM. Once logged in, press `SUPER + Alt + K` to search the configured keybinds.
 
-On the first launch after login, some applications such as VS Code and Zen Browser may not pick up their configured settings right away. Close and reopen the application to apply them.
+On the first launch after login, some applications such as VSCodium and Zen Browser may not pick up their configured settings right away. Close and reopen the application to apply them.
 
 ## Apply changes
 
@@ -31,12 +31,12 @@ The aliases below are defined in [`zsh.nix`](../modules/home/programs/cli/zsh.ni
 | `nrs` | `nh os switch` / `sudo nixos-rebuild switch --flake ~/nixdots#atlas` | Activate and make the generation the boot default |
 | `nrbt` | `nh os boot` / `sudo nixos-rebuild boot --flake ~/nixdots#atlas` | Make the generation the boot default without activating it now |
 | `nup` | `nix flake update --flake ~/nixdots` | Update all flake inputs |
-| `nupg` | `nix flake update --flake ~/nixdots && nix flake check ~/nixdots && nh os switch` / direct equivalent: `nix flake update --flake ~/nixdots && nix flake check ~/nixdots && sudo nixos-rebuild switch --flake ~/nixdots#atlas` | Update, check, and activate in one command |
+| `nupg` | `nup && nck && nrb && nrs` | Update inputs, check the flake, build, then activate |
 | `ncl` | `nh clean all` | Clean old generations and store paths |
 
 See the [NixOS rebuild documentation](https://wiki.nixos.org/wiki/Nixos-rebuild) for details. Home Manager is integrated into NixOS, so a system rebuild also applies the home configuration.
 
-The CI workflow runs `nix flake check`. With the current flake outputs, this validates the host configurations; it does not replace a full system build or a desktop session test.
+The [CI workflow](../.github/workflows/checks.yml) runs `nix flake check` and checks Nix files with `nixfmt --check` and `deadnix --fail`. Both file checks skip generated host hardware configurations. The `nck` alias runs only the flake check. Use `nrb` for a full build of the current host.
 
 ## Development environments
 
@@ -60,11 +60,11 @@ After reviewing the diff and build, activate with `nrs`. Commit `flake.lock` if 
 
 Add JPG, JPEG, PNG, or GIF files to `~/Pictures/Wallpapers`. The repository does not include wallpaper images.
 
-`SUPER + Print` captures a region, `SUPER + Shift + Print` captures a selected window, and `SUPER + Ctrl + Print` captures a selected monitor. `SUPER + Shift + F12` captures a region after a 5-second delay. Each capture is saved to `~/Pictures/Screenshots` and copied to the clipboard. The same behavior is available with `screenshot --region`, `screenshot --window`, and `screenshot --output`; add `--delay 5` for a five-second delay.
+`SUPER + Print` captures a region, `SUPER + Shift + Print` captures a selected window, and `SUPER + Ctrl + Print` captures a selected monitor. `SUPER + Shift + F12` waits five seconds before monitor selection (`screenshot --output --delay 5`). Each capture is saved to `~/Pictures/Screenshots` and copied to the clipboard. The same behavior is available with `screenshot --region`, `screenshot --window`, and `screenshot --output`; add `--delay 5` for a five-second delay.
 
 ## Workspaces and layouts
 
-`SUPER + Tab` switches to the next existing workspace, and `SUPER + Shift + Tab` switches to the previous one. `SUPER + Alt + L` cycles the active workspace through `scrolling`, `dwindle`, `master`, and `monocle`. Use `SUPER + H/J/K/L` to focus left/down/up/right; add `Shift` to move the focused window in that direction. Browser windows with classes for Brave, Firefox, or Zen are assigned to workspace 1; VSCodium, VS Code, and Zed are assigned to workspace 2. See [`rules.nix`](../modules/home/desktop/hyprland/config/rules.nix) for the window rules and [`binds.nix`](../modules/home/desktop/hyprland/config/binds.nix) for the complete shortcut list.
+`SUPER + Tab` switches to the next existing workspace, and `SUPER + Shift + Tab` switches to the previous one. `SUPER + Alt + L` cycles the active workspace through `scrolling`, `dwindle`, `master`, and `monocle`. Use `SUPER + H/J/K/L` to focus left/down/up/right; add `Shift` to swap the focused window with its neighbor in that direction. Browser windows with classes for Brave, Firefox, or Zen are assigned to workspace 1. See [`rules.nix`](../modules/home/desktop/hyprland/config/rules.nix) for the window rules and [`binds.nix`](../modules/home/desktop/hyprland/config/binds.nix) for the complete shortcut list.
 
 ## Snapshots
 
@@ -94,11 +94,11 @@ System generations in GRUB and Snapper snapshots serve different purposes: a Nix
 
 ### A rebuild or Home Manager activation fails
 
-Start with the reported error. For Home Manager activation failures, inspect the service, replacing `caiocsx` with your username:
+For Home Manager activation failures, inspect the service from the affected account:
 
 ```bash
-systemctl status home-manager-caiocsx.service
-journalctl -b -u home-manager-caiocsx.service
+systemctl status "home-manager-$(id -un).service"
+journalctl -b -u "home-manager-$(id -un).service"
 ```
 
 If activation reports that a file already exists, back up and move that specific file before retrying. A successful build alone does not test Home Manager file activation.

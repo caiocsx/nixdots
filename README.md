@@ -47,7 +47,9 @@ The shared configuration installs and configures the following desktop component
 | `atlas` | Desktop | NVIDIA | US international | Enabled |
 | `hyperion` | Laptop | AMD | Brazilian | Disabled |
 
-Both hosts target `x86_64-linux`, track `nixos-unstable`, and use `caiocsx` as the primary user. The installation guide uses Btrfs, GRUB, and UEFI.
+Both hosts target `x86_64-linux`, track `nixos-unstable`, and share the account defined by `user.name` and `user.home` in [`flake.nix`](flake.nix). The defaults are `caiocsx` and `/home/caiocsx`. The installation guide uses Btrfs, GRUB, and UEFI.
+
+Atlas also enables Ollama, Heroic, and MangoHud. Hyperion includes `brightnessctl` and configures the built-in display and touchpad.
 
 ## Installation
 
@@ -65,7 +67,7 @@ List available templates with `nix flake show ~/nixdots`, then copy one into a p
 
 ```text
 .
-├── flake.nix                 # Inputs, shared wiring, and host outputs
+├── flake.nix                 # Inputs, shared account, and host outputs
 ├── flake.lock                # Pinned dependency revisions
 ├── hosts/
 │   ├── atlas/                # NVIDIA desktop
@@ -74,18 +76,21 @@ List available templates with `nix flake show ~/nixdots`, then copy one into a p
 │   ├── nixos/
 │   │   ├── core/             # Boot, users, locale, and Nix settings
 │   │   ├── desktop/          # System-side Hyprland setup
+│   │   ├── gaming/           # Steam on Atlas
 │   │   ├── hardware/         # GPU drivers
-│   │   ├── programs/         # Steam, Thunar, and Zsh
+│   │   ├── programs/         # Thunar and Zsh
 │   │   ├── services/         # Audio, networking, login, and more
 │   │   └── theme/            # Stylix palette, fonts, icons, and cursor
 │   └── home/
 │       ├── desktop/          # Hyprland, Quickshell, Vicinae, and scripts
+│       ├── gaming/           # Heroic and MangoHud on Atlas
+│       ├── session.nix       # Browser, editor, and terminal commands
 │       ├── programs/         # CLI and GUI application configuration
 │       ├── theme/            # Shared theme tokens and target overrides
 │       └── xdg/              # MIME associations, launchers, and directories
 ├── templates/                # Catalog and standalone development environment templates
 ├── docs/                     # Installation, customization, usage, and development guides
-└── .github/workflows/        # Flake validation
+└── .github/workflows/        # Flake, nixfmt, and Deadnix checks
 ```
 
 Each host contains `configuration.nix`, `hardware-configuration.nix`, and `home.nix`. Modules are connected through explicit `imports`; new files must be imported to take effect. See [Customization](docs/customization.md) for where to make changes or add a host.
@@ -103,11 +108,11 @@ Each host contains `configuration.nix`, `hardware-configuration.nix`, and `home.
 | `SUPER + V` | Open clipboard history |
 | `SUPER + Alt + K` | Search Hyprland keybinds |
 | `SUPER + Escape` | Open power menu |
-| `SUPER + Print` | capture selected region |
+| `SUPER + Print` | Capture selected region |
 | `SUPER + 1`–`9` | Switch workspace |
 | `SUPER + Q` | Close the active window |
 | `SUPER + H` / `J` / `K` / `L` | Focus left / down / up / right |
-| `SUPER + Shift + H` / `J` / `K` / `L` | Move window left / down / up / right |
+| `SUPER + Shift + H` / `J` / `K` / `L` | Swap with the window to the left / below / above / right |
 | `SUPER + Ctrl + L` | Lock the screen |
 
 The [usage guide](docs/usage.md) covers shell aliases, updates, wallpapers, and more.

@@ -25,8 +25,8 @@ You can also inspect [`templates/default.nix`](../templates/default.nix) directl
 Start in an empty directory:
 
 ```bash
-mkdir -p ~/projects/my-app
-cd ~/projects/my-app
+mkdir -p ~/Projects/my-app
+cd ~/Projects/my-app
 nix flake init -t ~/nixdots#TEMPLATE_NAME
 git init
 git add flake.nix .envrc .gitignore
@@ -84,7 +84,7 @@ Run the project's checks, review `flake.lock`, and commit it. This update is ind
 
 ## Add a template to nixdots
 
-Create `templates/TEMPLATE_NAME/` with a standalone `flake.nix`, an `.envrc` containing `use flake`, and an appropriate `.gitignore`. Keep local caches, application build outputs, and generated lock files out of the template directory so each new project starts clean and generates its own lock.
+Create `templates/TEMPLATE_NAME/` with a standalone `flake.nix`, an `.envrc` containing `use flake`, and any project-specific files. Keep local caches, application build outputs, and generated lock files out of the template directory so each new project starts clean and generates its own lock.
 
 Register the directory in `templates/default.nix`:
 

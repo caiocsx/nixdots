@@ -7,30 +7,24 @@ This repository reflects my hardware, identity, and workflow. Use individual mod
 | Setting | Where to edit | What to check |
 | --- | --- | --- |
 | Hardware and storage | `hosts/<host>/hardware-configuration.nix` | Generate this on your machine; never reuse the committed disk UUIDs. |
-| Host and GPU | `hosts/<host>/configuration.nix` | Hostname, hardware module import, system keyboard, optional Steam import. |
+| Host and GPU | `hosts/<host>/configuration.nix` | Hostname, hardware module import, system keyboard, gaming and Ollama imports. |
 | Monitors and input | `hosts/<host>/home.nix` | Output name, resolution, refresh rate, scale, Hyprland keyboard, touchpad settings. |
 | Boot | `modules/nixos/core/boot.nix` | GRUB, UEFI, `/boot`, and any settings needed for your storage setup. |
-| User account | `modules/nixos/core/users.nix` | Username, groups, and any required UID or account settings. |
-| Home directory | `modules/home/default.nix` | `home.username`, `home.homeDirectory`, and `home.stateVersion`. |
+| User account | `flake.nix` | Set `user.name` and review `user.home` for both hosts. |
+| Account settings | `modules/nixos/core/users.nix` | Review groups and any required UID. |
+| Home Manager state version | `modules/home/default.nix` | Preserve the existing `home.stateVersion` on a migrated system. |
 | Locale and time | `modules/nixos/core/system-defaults.nix` | Defaults are `en_US.UTF-8` and `America/Recife`. |
 | Git identity | `modules/home/programs/cli/git.nix` | Replace the author name and email. |
 | Applications and services | `modules/home/programs/`, `modules/nixos/services/` | Review installed apps, enabled services, and their preferences; remove imports you do not need. |
+| Session commands | `modules/home/session.nix` | Set `BROWSER`, `EDITOR`, and `TERMINAL`. |
 | Shortcuts and default apps | `modules/home/desktop/hyprland/config/binds.nix`, `modules/home/xdg/` | Adapt keybindings, application commands, and file associations to your workflow. |
 | System state version | `hosts/<host>/configuration.nix` | Preserve the existing value on a migrated system. |
 
-### Rename the user consistently
+### Configure the user account
 
-The username is declared in several places. Update the `caiocsx` account references in:
+Both hosts share the `user` definition in [`flake.nix`](../flake.nix). Set `user.name` once. The home directory defaults to `/home/${name}`. NixOS and Home Manager use these values for the account, group memberships, Snapper permissions, and host-specific imports.
 
-- [`flake.nix`](../flake.nix): the shared Home Manager user.
-- [`modules/nixos/core/users.nix`](../modules/nixos/core/users.nix): the NixOS account.
-- [`modules/nixos/services/docker.nix`](../modules/nixos/services/docker.nix) and [`network-manager.nix`](../modules/nixos/services/network-manager.nix): group memberships.
-- Each `hosts/<host>/configuration.nix`: the host-specific Home Manager import.
-- [`modules/home/default.nix`](../modules/home/default.nix): the Home Manager username and home directory.
-
-Search for remaining references with `rg -n 'caiocsx' flake.nix hosts modules` if ripgrep is available. Review matches individually; repository URLs and author metadata are separate choices.
-
-The current setup shares one Home Manager user across both hosts. Renaming that shared user means updating both hosts, even if you only intend to install one.
+On an existing installation, plan the migration of files and ownership separately. Git author settings are independent of the login name.
 
 ### Check hardware-specific assumptions
 
@@ -57,7 +51,7 @@ Edit `configuration.nix` and `home.nix` for your hardware, then add an entry nex
 ```nix
 myhost = nixpkgs.lib.nixosSystem {
   system = "x86_64-linux";
-  specialArgs = { inherit inputs; };
+  specialArgs = { inherit inputs user; };
   modules = commonModules ++ [ ./hosts/myhost/configuration.nix ];
 };
 ```
@@ -97,6 +91,6 @@ Use `modules/home/programs/cli/packages.nix` or `gui/packages.nix` for shared us
 
 For an application with configuration, create a module next to similar programs and add it to the directory's `default.nix` imports. System services belong under `modules/nixos/`; user programs and desktop preferences belong under `modules/home/`.
 
-New flake inputs go in `flake.nix`. The existing `specialArgs` and `extraSpecialArgs` wiring makes `inputs` available to NixOS and Home Manager modules.
+New flake inputs go in `flake.nix`. The existing `specialArgs` and `extraSpecialArgs` wiring makes `inputs` and `user` available to NixOS and Home Manager modules.
 
 After editing, [validate and rebuild](usage.md#apply-changes).
