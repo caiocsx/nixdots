@@ -7,22 +7,16 @@
 
 let
   quickshellSource = "${config.home.homeDirectory}/nixdots/modules/home/desktop/quickshell/config";
-  componentFiles = map (name: "components/${name}") (
-    builtins.attrNames (builtins.readDir ./config/components)
-  );
 
   quickshellFiles =
-    builtins.filter (name: name != "core" && name != "components") (
-      builtins.attrNames (builtins.readDir ./config)
-    )
-    ++ componentFiles
+    builtins.filter (name: name != "core") (builtins.attrNames (builtins.readDir ./config))
     ++ [
       "core/Theme.qml"
       "core/Icons.qml"
     ];
 
   quickshellConfig = pkgs.runCommand "quickshell-config" { } ''
-        mkdir -p "$out/core" "$out/components"
+        mkdir -p "$out/core"
 
         ${builtins.concatStringsSep "\n" (
           map (file: ''
