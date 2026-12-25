@@ -7,6 +7,12 @@ Singleton {
     id: root
 
     property bool visible: true
+    readonly property BarPopup popup: BarPopup {}
+
+    onVisibleChanged: {
+        if (!visible)
+            popup.close();
+    }
 
     function toggle(): void {
         root.visible = !root.visible;
