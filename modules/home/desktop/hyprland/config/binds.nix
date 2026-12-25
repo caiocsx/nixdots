@@ -8,11 +8,11 @@ let
   lua = lib.generators.mkLuaInline;
 
   apps = {
-    terminal = config.home.sessionVariables.TERMINAL;
-    fileManager = config.home.sessionVariables.FILE_MANAGER;
     browser = config.home.sessionVariables.BROWSER;
     editor = config.home.sessionVariables.EDITOR;
-    systemMonitor = config.home.sessionVariables.SYSTEM_MONITOR;
+    terminal = config.home.sessionVariables.TERMINAL;
+    fileManager = "thunar";
+    systemMonitor = "btop";
   };
 
   dsp = {
