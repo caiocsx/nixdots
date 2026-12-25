@@ -1,11 +1,11 @@
-{ ... }:
+{ user, ... }:
 {
   services.snapper = {
     persistentTimer = true;
     configs = {
       root = {
         SUBVOLUME = "/";
-        ALLOW_USERS = [ "caiocsx" ];
+        ALLOW_USERS = [ user.name ];
         TIMELINE_CREATE = true;
         TIMELINE_CLEANUP = true;
         TIMELINE_LIMIT_HOURLY = 6;
@@ -15,7 +15,7 @@
       };
       home = {
         SUBVOLUME = "/home";
-        ALLOW_USERS = [ "caiocsx" ];
+        ALLOW_USERS = [ user.name ];
         TIMELINE_CREATE = true;
         TIMELINE_CLEANUP = true;
         TIMELINE_LIMIT_HOURLY = 6;

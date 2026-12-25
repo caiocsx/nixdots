@@ -1,7 +1,7 @@
-{ ... }:
+{ user, ... }:
 {
   networking.networkmanager.enable = true;
-  users.users.caiocsx.extraGroups = [
+  users.users.${user.name}.extraGroups = [
     "networkmanager"
   ];
 }
