@@ -4,7 +4,6 @@ import qs.core
 import qs.services as Services
 
 ColumnLayout {
-    width: 320
     spacing: Theme.spacing.xl
 
     AudioControl {

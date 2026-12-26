@@ -84,6 +84,7 @@ PanelWindow {
     Loader {
         id: content
 
+        width: 360
         anchors.centerIn: parent
         focus: true
     }
