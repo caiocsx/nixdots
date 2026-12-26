@@ -34,6 +34,17 @@ Singleton {
     readonly property string batteryCharging: "󰂄"
     readonly property string batteryCritical: "󰂃"
 
+    readonly property string trash: ""
+    readonly property string refresh: ""
+
+    function bluetoothIcon(available: bool, enabled: bool, connected: bool): string {
+        if (!available)
+            return bluetoothNoController;
+        if (!enabled)
+            return bluetoothOff;
+        return connected ? bluetoothConnected : bluetooth;
+    }
+
     function volumeIcon(volume: real, muted: bool): string {
         if (muted)
             return volumeMuted;

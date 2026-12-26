@@ -2,6 +2,7 @@ import Quickshell
 import QtQuick
 import qs.core
 import qs.modules.bar.menus.audio
+import qs.modules.bar.menus.bluetooth
 import qs.modules.bar.widgets
 
 PanelWindow {
@@ -21,6 +22,12 @@ PanelWindow {
         id: audioMenu
 
         AudioMenu {}
+    }
+
+    Component {
+        id: bluetoothMenu
+
+        BluetoothMenu {}
     }
 
     Item {
@@ -51,7 +58,12 @@ PanelWindow {
                 onClicked: BarState.popup.toggle(audio, audioMenu)
             }
 
-            Bluetooth {}
+            Bluetooth {
+                id: bluetooth
+
+                onClicked: BarState.popup.toggle(bluetooth, bluetoothMenu)
+            }
+
             Network {}
         }
     }

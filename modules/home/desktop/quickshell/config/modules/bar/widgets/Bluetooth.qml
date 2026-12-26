@@ -3,18 +3,8 @@ import qs.services as Services
 import qs.components
 
 IconButton {
-    enabled: Services.Bluetooth.available
-    acceptedButtons: Qt.RightButton
-
-    icon: {
-        if (!Services.Bluetooth.available)
-            return Icons.bluetoothNoController;
-
-        if (!Services.Bluetooth.enabled)
-            return Icons.bluetoothOff;
-
-        return Services.Bluetooth.connected ? Icons.bluetoothConnected : Icons.bluetooth;
-    }
+    acceptedButtons: Qt.LeftButton | Qt.RightButton
+    icon: Icons.bluetoothIcon(Services.Bluetooth.available, Services.Bluetooth.enabled, Services.Bluetooth.connected)
 
     iconColor: Services.Bluetooth.enabled ? Theme.foreground : Theme.muted
 
