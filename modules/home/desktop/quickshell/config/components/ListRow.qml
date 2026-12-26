@@ -22,7 +22,7 @@ T.ItemDelegate {
     Accessible.description: subtitle
 
     background: Rectangle {
-        color: root.active ? Theme.selected : root.hovered || root.visualFocus ? Theme.hover : "transparent"
+        color: root.active ? Theme.selected : (root.hovered || root.activeFocus) ? Theme.highlight : "transparent"
 
         Behavior on color {
             ColorAnimation {
@@ -35,8 +35,14 @@ T.ItemDelegate {
             anchors.verticalCenter: parent.verticalCenter
             visible: root.active
             width: 2
-            height: 18
+            height: root.activeFocus ? 26 : 18
             color: Theme.accent
+
+            Behavior on height {
+                NumberAnimation {
+                    duration: Theme.animation.fast
+                }
+            }
         }
     }
 
@@ -46,7 +52,7 @@ T.ItemDelegate {
         Icon {
             visible: root.glyph !== ""
             text: root.glyph
-            color: root.active ? Theme.accent : Theme.muted
+            color: root.activeFocus ? Theme.accent : Theme.muted
         }
 
         ColumnLayout {
@@ -58,7 +64,7 @@ T.ItemDelegate {
                 text: root.title
                 textFormat: Text.PlainText
                 font.pixelSize: Theme.font.sm
-                color: root.active ? Theme.accent : Theme.foreground
+                color: root.activeFocus ? Theme.accent : Theme.foreground
                 elide: Text.ElideRight
             }
 

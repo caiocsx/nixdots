@@ -15,7 +15,7 @@ Singleton {
     readonly property color green: Tokens.green
 
     readonly property color border: mix(background, foreground, 0.12)
-    readonly property color hover: mix(surface, foreground, 0.08)
+    readonly property color highlight: mix(surface, foreground, 0.08)
     readonly property color selected: mix(background, accent, 0.15)
 
     readonly property QtObject font: QtObject {
