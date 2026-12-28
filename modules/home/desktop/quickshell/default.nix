@@ -6,7 +6,12 @@
 }:
 
 let
-  quickshellSource = "${config.home.homeDirectory}/nixdots/modules/home/desktop/quickshell/config";
+  quickshellRoot = "${config.home.homeDirectory}/nixdots/modules/home/desktop/quickshell";
+
+  agentPython = pkgs.python3.withPackages (ps: [ ps.dbus-next ]);
+  bluetoothAgent = pkgs.writeShellScript "quickshell-bluetooth-agent" ''
+    exec ${agentPython}/bin/python3 -I ${pkgs.lib.escapeShellArg "${quickshellRoot}/scripts/bluetooth-agent.py"}
+  '';
 
   quickshellFiles =
     builtins.filter (name: name != "core") (builtins.attrNames (builtins.readDir ./config))
@@ -17,10 +22,11 @@ let
 
   quickshellConfig = pkgs.runCommand "quickshell-config" { } ''
         mkdir -p "$out/core"
+        ln -s ${bluetoothAgent} "$out/bluetooth-agent"
 
         ${builtins.concatStringsSep "\n" (
           map (file: ''
-            ln -s "${quickshellSource}/${file}" "$out/${file}"
+            ln -s "${quickshellRoot}/config/${file}" "$out/${file}"
           '') quickshellFiles
         )}
 
@@ -46,8 +52,4 @@ in
     activeConfig = "default";
     configs.default = quickshellConfig;
   };
-
-  home.packages = [
-    pkgs.qt6.qtdeclarative
-  ];
 }

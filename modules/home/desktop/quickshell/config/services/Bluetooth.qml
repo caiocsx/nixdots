@@ -7,28 +7,43 @@ import QtQml
 Singleton {
     id: root
 
+    property bool menuOpen: false
+
     readonly property BT.BluetoothAdapter adapter: BT.Bluetooth.defaultAdapter
     readonly property bool available: adapter !== null
     readonly property bool enabled: adapter?.enabled ?? false
     readonly property bool blocked: adapter?.state === BT.BluetoothAdapterState.Blocked
     readonly property bool changing: adapter?.state === BT.BluetoothAdapterState.Enabling || adapter?.state === BT.BluetoothAdapterState.Disabling
-    readonly property bool scanning: discovery.running || (adapter?.discovering ?? false)
+    readonly property bool scanning: adapter?.discovering ?? false
     readonly property list<BT.BluetoothDevice> devices: enabled ? adapter.devices.values : []
     readonly property list<BT.BluetoothDevice> paired: devices.filter(device => device.paired || device.connected).sort(compareDevices)
     readonly property list<BT.BluetoothDevice> nearby: devices.filter(device => !device.paired && !device.connected).sort(compareDevices)
     readonly property BT.BluetoothDevice current: paired.find(device => device.connected) ?? null
     readonly property bool connected: current !== null
+    readonly property bool pairingActive: !!pairing.device || devices.some(device => device.pairing)
     readonly property bool busy: changing || operation.running
     readonly property BT.BluetoothDevice pending: operation.running ? operation.device : null
-    readonly property string error: operation.error
+    readonly property string error: feedback.running && !feedback.device?.paired ? feedback.message : ""
 
-    onAdapterChanged: {
-        stopScan();
-        operation.stop();
-        operation.error = "";
+    onMenuOpenChanged: {
+        if (!menuOpen)
+            feedback.stop();
     }
 
-    Component.onDestruction: stopScan()
+    onEnabledChanged: {
+        if (!enabled)
+            pairing.device = null;
+    }
+
+    onAdapterChanged: {
+        pairing.device = null;
+        feedback.stop();
+        operation.stop();
+    }
+
+    function clearError(): void {
+        feedback.stop();
+    }
 
     function compareDevices(a: BT.BluetoothDevice, b: BT.BluetoothDevice): int {
         if (a.connected !== b.connected)
@@ -47,24 +62,9 @@ Singleton {
         adapter.enabled = !enabled;
     }
 
-    function scan(): void {
-        if (!enabled || blocked || scanning || busy || discovery.running)
-            return;
-
-        operation.error = "";
-        discovery.owner = adapter;
-        discovery.restart();
-        adapter.discovering = true;
-    }
-
-    function stopScan(): void {
-        discovery.stop();
-        if (discovery.owner)
-            discovery.owner.discovering = false;
-        discovery.owner = null;
-    }
-
     function action(device: BT.BluetoothDevice): string {
+        if (device.pairing)
+            return "Cancel";
         return device.connected ? "Disconnect" : device.paired ? "Connect" : "Pair";
     }
 
@@ -83,16 +83,40 @@ Singleton {
     }
 
     function toggleDevice(device: BT.BluetoothDevice): void {
-        if (!enabled || busy || !device || device.pairing || device.blocked)
+        if (!enabled || !device)
             return;
+
+        if (device.pairing) {
+            if (pairing.device === device)
+                pairing.device = null;
+            device.cancelPair();
+            return;
+        }
+
+        if (busy || device.blocked)
+            return;
+
+        if (!device.connected && !device.paired) {
+            if (pairingActive)
+                return;
+            clearError();
+            pairing.watch(device, false);
+            device.pair();
+            return;
+        }
 
         operation.startRequest(action(device), device);
         if (device.connected)
             device.disconnect();
-        else if (device.paired)
-            device.connect();
         else
-            device.pair();
+            device.connect();
+    }
+
+    function setTrusted(device: BT.BluetoothDevice, trusted: bool): void {
+        if (device?.paired) {
+            clearError();
+            device.trusted = trusted;
+        }
     }
 
     function forget(device: BT.BluetoothDevice): void {
@@ -103,17 +127,90 @@ Singleton {
         device.forget();
     }
 
+    Connections {
+        id: pairing
+
+        property BT.BluetoothDevice device
+        property bool trustOnSuccess: false
+
+        target: device
+
+        function watch(targetDevice: BT.BluetoothDevice, trust: bool): void {
+            device = targetDevice;
+            trustOnSuccess = trust;
+        }
+
+        function onPairedChanged(): void {
+            if (device?.paired && trustOnSuccess) {
+                trustOnSuccess = false;
+                root.setTrusted(device, true);
+            }
+        }
+
+        function onPairingChanged(): void {
+            if (!device || device.pairing)
+                return;
+
+            if (!device.paired)
+                feedback.show("Pairing failed.", device);
+
+            const path = device.dbusPath;
+            device = null;
+            BluetoothAgent.dismissPairing(path);
+        }
+    }
+
     Timer {
-        id: discovery
-
-        property BT.BluetoothAdapter owner
-
-        interval: 15000
+        // A rejected start may never emit pairingChanged.
+        running: !!pairing.device && !pairing.device.pairing
+        interval: 5000
 
         onTriggered: {
-            if (owner && !owner.discovering)
-                operation.error = "Could not scan for devices.";
-            root.stopScan();
+            const device = pairing.device;
+            pairing.device = null;
+            if (device && !device.paired)
+                feedback.show("Pairing failed.", device);
+        }
+    }
+
+    Connections {
+        target: BluetoothAgent
+
+        function onTrustRequested(target: BT.BluetoothDevice): void {
+            if (target.paired) {
+                root.setTrusted(target, true);
+            } else if (target.pairing && (!pairing.device || pairing.device === target)) {
+                pairing.watch(target, true);
+            }
+        }
+
+        function onCanceled(path: string): void {
+            if (pairing.device?.dbusPath === path)
+                pairing.device = null;
+        }
+
+        function onInterrupted(path: string): void {
+            if (pairing.device?.dbusPath !== path)
+                return;
+            feedback.show("Pairing interrupted.", pairing.device);
+            pairing.device = null;
+        }
+    }
+
+    Timer {
+        id: feedback
+
+        property BT.BluetoothDevice device
+        property string message
+
+        // Keep an unseen pairing failure briefly while the dialog has the menu closed.
+        interval: device && !root.menuOpen ? 30000 : 4000
+
+        function show(text: string, target: BT.BluetoothDevice): void {
+            stop();
+            message = text;
+            device = target;
+            start();
         }
     }
 
@@ -122,7 +219,6 @@ Singleton {
 
         property BT.BluetoothDevice device
         property string request
-        property string error
         readonly property string progress: {
             switch (request) {
             case "Enable":
@@ -143,8 +239,6 @@ Singleton {
                 return !root.enabled && !root.changing;
             case "Forget":
                 return !device?.paired;
-            case "Pair":
-                return !!device?.paired;
             case "Connect":
                 return !!device?.connected;
             case "Disconnect":
@@ -154,16 +248,16 @@ Singleton {
             }
         }
 
-        interval: request === "Pair" ? 60000 : 15000
+        interval: 15000
 
         onCompleteChanged: {
             if (complete)
                 stop();
         }
-        onTriggered: error = request + " timed out. Try again."
+        onTriggered: feedback.show(request + " timed out.", null)
 
         function startRequest(action: string, target: BT.BluetoothDevice): void {
-            error = "";
+            root.clearError();
             device = target;
             request = action;
             restart();
