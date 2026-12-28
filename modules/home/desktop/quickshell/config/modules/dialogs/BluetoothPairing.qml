@@ -209,9 +209,11 @@ PanelWindow {
                 color: Theme.foreground
                 echoMode: TextInput.Password
                 maximumLength: root.passkey ? 6 : 16
+
                 validator: RegularExpressionValidator {
                     regularExpression: root.passkey ? /[0-9]{1,6}/ : /[A-Za-z0-9]{1,16}/
                 }
+
                 Accessible.name: root.prompt
 
                 onAccepted: {

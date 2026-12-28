@@ -49,7 +49,6 @@ Item {
                 implicitWidth: current ? 24 : 8
                 implicitHeight: 8
                 color: current ? Theme.accent : occupied ? Theme.foreground : Theme.withAlpha(Theme.muted, 0.3)
-
                 acceptedButtons: Qt.LeftButton | Qt.RightButton
 
                 onClicked: Hyprland.dispatch(Hyprland.usingLua ? "hl.dsp.focus({ workspace = " + indicator.modelData + " })" : "workspace " + indicator.modelData)

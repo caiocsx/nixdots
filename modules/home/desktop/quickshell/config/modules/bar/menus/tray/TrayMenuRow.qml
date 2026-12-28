@@ -24,6 +24,7 @@ T.ItemDelegate {
     Accessible.checked: marked
 
     Keys.onReturnPressed: click()
+
     Keys.onRightPressed: {
         if (modelData.hasChildren)
             click();

@@ -52,6 +52,11 @@ Paths in the next sections are relative to this module.
   and aliases, derived state, signals, bindings, handlers, functions, children
   and behaviors. Keep inline types near their uses. Preserve child order
   where it affects layout or stacking.
+- Keep imports together and leave one blank line before the root object.
+  Leave one blank line after an ID. Keep related declarations, bindings
+  and single-line handlers together within their respective groups. Use
+  one blank line between logical groups, multiline handlers, functions
+  and child objects.
 - Use typed required inputs, lists and function signatures. Forward properties
   with aliases. Keep derived state in `readonly` bindings. Update the source
   property in handlers to preserve those bindings.

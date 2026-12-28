@@ -254,6 +254,7 @@ Singleton {
             if (complete)
                 stop();
         }
+
         onTriggered: feedback.show(request + " timed out.", null)
 
         function startRequest(action: string, target: BT.BluetoothDevice): void {

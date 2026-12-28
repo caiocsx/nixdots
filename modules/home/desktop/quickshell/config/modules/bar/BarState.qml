@@ -7,6 +7,7 @@ Singleton {
     id: root
 
     property bool visible: true
+
     readonly property BarPopup popup: BarPopup {}
 
     onVisibleChanged: {

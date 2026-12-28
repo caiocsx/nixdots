@@ -53,6 +53,7 @@ RowLayout {
         id: toggle
 
         Accessible.name: root.accessibleName
+
         onToggled: root.toggled()
     }
 }

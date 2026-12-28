@@ -120,6 +120,7 @@ PanelWindow {
         anchors.fill: parent
         enabled: root.childMenuOpen
         acceptedButtons: Qt.AllButtons
+
         onPressed: root.dismissCurrent()
     }
 }

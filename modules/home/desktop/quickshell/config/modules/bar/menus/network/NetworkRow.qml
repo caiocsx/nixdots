@@ -86,6 +86,7 @@ Rectangle {
                 Accessible.name: root.network.name
 
                 onClicked: root.requested()
+
                 onActiveFocusChanged: {
                     if (activeFocus)
                         root.reveal();
@@ -140,6 +141,7 @@ Rectangle {
                 Accessible.name: text + " " + root.network.name
 
                 onClicked: Services.Network.toggleConnection(root.network)
+
                 onActiveFocusChanged: {
                     if (activeFocus)
                         root.reveal();
@@ -153,6 +155,7 @@ Rectangle {
                 Accessible.name: "Forget " + root.network.name
 
                 onClicked: Services.Network.forget(root.network)
+
                 onActiveFocusChanged: {
                     if (activeFocus)
                         root.reveal();

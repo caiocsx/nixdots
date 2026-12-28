@@ -84,6 +84,7 @@ ColumnLayout {
         }
 
         onMoved: root.moved(value)
+
         onPressedChanged: {
             if (!pressed)
                 root.committed(value);

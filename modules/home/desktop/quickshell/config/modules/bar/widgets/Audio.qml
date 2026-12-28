@@ -8,12 +8,11 @@ IconButton {
     visible: output.available
     acceptedButtons: Qt.LeftButton | Qt.RightButton
     iconSize: Theme.font.lg - 1
-
     icon: Icons.volumeIcon(output.volume, output.muted)
-
     iconColor: output.muted ? Theme.muted : Theme.foreground
 
     onRightClicked: output.toggleMute()
+
     onScrolled: delta => {
         if (delta !== 0)
             output.setVolume(output.volume + Math.sign(delta) * 0.05);

@@ -188,6 +188,7 @@ ColumnLayout {
         network: modelData
         connectionWidth: root.connectionWidth
         selected: root.selected === modelData
+
         onRequested: root.select(modelData)
         onReveal: view.reveal(this)
     }

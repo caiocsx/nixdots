@@ -129,6 +129,7 @@ PopupWindow {
                 glyph: Icons.chevronLeft
                 title: page.title
                 Accessible.name: "Back from " + page.title
+
                 onClicked: root.back()
             }
 

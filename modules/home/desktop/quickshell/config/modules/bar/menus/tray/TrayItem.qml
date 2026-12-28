@@ -15,9 +15,10 @@ MouseArea {
     activeFocusOnTab: true
     Accessible.role: Accessible.Button
     Accessible.name: modelData?.tooltipTitle || modelData?.title || modelData?.id || ""
-    Accessible.onPressAction: activate(Qt.LeftButton)
 
+    Accessible.onPressAction: activate(Qt.LeftButton)
     onClicked: mouse => activate(mouse.button)
+
     onWheel: wheel => {
         const delta = wheel.angleDelta;
         const horizontal = Math.abs(delta.x) > Math.abs(delta.y);
