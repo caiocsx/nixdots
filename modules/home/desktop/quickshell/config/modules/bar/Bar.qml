@@ -1,10 +1,13 @@
 import Quickshell
+import Quickshell.Services.SystemTray
 import QtQuick
 import QtQuick.Layouts
 import qs.core
+import qs.components
 import qs.modules.bar.menus.audio
 import qs.modules.bar.menus.bluetooth
 import qs.modules.bar.menus.network
+import qs.modules.bar.menus.tray
 import qs.modules.bar.widgets
 
 PanelWindow {
@@ -42,6 +45,12 @@ PanelWindow {
         Section {
             anchors.right: parent.right
 
+            Tray {
+                id: tray
+
+                onClicked: BarState.popup.toggle(tray, trayMenu)
+            }
+
             Audio {
                 id: audio
 
@@ -65,6 +74,14 @@ PanelWindow {
     component Section: RowLayout {
         anchors.verticalCenter: parent.verticalCenter
         spacing: Theme.spacing.sm
+    }
+
+    Component {
+        id: trayMenu
+
+        TrayMenu {
+            popupWindow: BarState.popup
+        }
     }
 
     Component {

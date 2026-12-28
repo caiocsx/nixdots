@@ -9,7 +9,9 @@ PanelWindow {
 
     property Item trigger
     readonly property PanelWindow bar: trigger?.QsWindow.window ?? null
-    readonly property int padding: Theme.spacing.xxl
+    readonly property int padding: content.item?.popupPadding ?? Theme.spacing.xxl
+    readonly property PopupWindow childMenu: content.item?.childMenu ?? null
+    readonly property bool childMenuOpen: childMenu?.visible ?? false
     readonly property int screenMargin: Theme.spacing.xxl
 
     visible: !!trigger?.visible && !!bar && content.status === Loader.Ready
@@ -38,8 +40,8 @@ PanelWindow {
     }
 
     function toggle(item: Item, menu: Component): void {
-        if (trigger === item) {
-            close();
+        if (childMenuOpen || trigger === item) {
+            dismissCurrent();
             return;
         }
 
@@ -47,15 +49,39 @@ PanelWindow {
         content.sourceComponent = menu;
     }
 
+    function dismissCurrent(): void {
+        if (childMenuOpen)
+            childMenu.back();
+        else
+            close();
+    }
+
     function close(): void {
         trigger = null;
     }
 
     HyprlandFocusGrab {
-        windows: root.bar ? [root.bar, root] : []
-        active: root.backingWindowVisible && root.visible
+        id: grab
 
-        onCleared: root.close()
+        property bool restarting: false
+
+        // Wait for the popup to have a Wayland surface before adding it to the grab.
+        windows: {
+            if (root.childMenu?.backingWindowVisible)
+                return [root, root.childMenu];
+            return root.bar ? [root.bar, root] : [];
+        }
+        active: root.backingWindowVisible && root.visible && !restarting
+
+        onCleared: {
+            if (!root.visible || restarting)
+                return;
+
+            // An outside click releases the compositor grab. Reacquire it for the remaining menu.
+            restarting = true;
+            root.dismissCurrent();
+            Qt.callLater(() => grab.restarting = false);
+        }
     }
 
     Connections {
@@ -77,15 +103,23 @@ PanelWindow {
         enabled: root.visible
         context: Qt.ApplicationShortcut
         sequence: "Escape"
+        autoRepeat: false
 
-        onActivated: root.close()
+        onActivated: root.dismissCurrent()
     }
 
     Loader {
         id: content
 
-        width: 300
+        width: item?.preferredPopupWidth ?? 300
         anchors.centerIn: parent
         focus: true
+    }
+
+    MouseArea {
+        anchors.fill: parent
+        enabled: root.childMenuOpen
+        acceptedButtons: Qt.AllButtons
+        onPressed: root.dismissCurrent()
     }
 }

@@ -37,6 +37,9 @@ Singleton {
     readonly property string lock: "󰌾"
     readonly property string eye: "󰈈"
     readonly property string eyeOff: "󰈉"
+    readonly property string chevronDown: "󰅀"
+    readonly property string chevronLeft: "󰅁"
+    readonly property string chevronRight: "󰅂"
     readonly property string check: ""
     readonly property string close: ""
 
