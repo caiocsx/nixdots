@@ -6,6 +6,7 @@ import QtQuick.Layouts
 import qs.core
 import qs.services as Services
 import qs.components
+import qs.modules.bar.menus.components
 
 ColumnLayout {
     id: root
@@ -18,45 +19,16 @@ ColumnLayout {
     Layout.fillWidth: true
     spacing: Theme.spacing.lg
 
-    RowLayout {
-        Layout.fillWidth: true
-        spacing: Theme.spacing.xl
+    ControlHeader {
         enabled: root.channel.available
-        opacity: enabled ? 1 : 0.5
+        icon: root.icon
+        iconColor: root.channel.muted ? Theme.red : Theme.accent
+        title: root.title
+        status: !root.channel.available ? "Unavailable" : root.channel.muted ? "Muted" : root.channel.volumePercent + "%"
+        checked: root.channel.available && !root.channel.muted
+        accessibleName: root.title
 
-        Icon {
-            Layout.preferredWidth: 36
-            text: root.icon
-            color: root.channel.muted ? Theme.red : Theme.accent
-            font.pixelSize: Theme.font.xxxl
-        }
-
-        ColumnLayout {
-            Layout.fillWidth: true
-            spacing: Theme.spacing.xs
-
-            StyledText {
-                text: root.title.toUpperCase()
-                font.pixelSize: Theme.font.sm
-                font.bold: true
-                font.letterSpacing: 1
-            }
-
-            StyledText {
-                Layout.fillWidth: true
-                text: !root.channel.available ? "Unavailable" : root.channel.muted ? "Muted" : root.channel.volumePercent + "%"
-                font.pixelSize: Theme.font.sm
-                color: Theme.muted
-                elide: Text.ElideRight
-            }
-        }
-
-        Toggle {
-            checked: root.channel.available && !root.channel.muted
-            Accessible.name: root.title
-
-            onToggled: root.channel.toggleMute()
-        }
+        onToggled: root.channel.toggleMute()
     }
 
     Slider {
@@ -79,6 +51,7 @@ ColumnLayout {
         Layout.fillWidth: true
         Layout.preferredHeight: Math.min(contentHeight, maxHeight)
         visible: count > 0
+        activeFocusOnTab: true
         clip: true
         boundsBehavior: Flickable.StopAtBounds
         model: root.channel.devices

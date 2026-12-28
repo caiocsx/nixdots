@@ -11,7 +11,7 @@ IconButton {
 
     icon: Icons.volumeIcon(output.volume, output.muted)
 
-    iconColor: output.muted ? Theme.withAlpha(Theme.muted, 0.7) : Theme.foreground
+    iconColor: output.muted ? Theme.muted : Theme.foreground
 
     onRightClicked: output.toggleMute()
     onScrolled: delta => {
