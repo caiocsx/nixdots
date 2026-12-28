@@ -1,8 +1,10 @@
 import Quickshell
 import QtQuick
+import QtQuick.Layouts
 import qs.core
 import qs.modules.bar.menus.audio
 import qs.modules.bar.menus.bluetooth
+import qs.modules.bar.menus.network
 import qs.modules.bar.widgets
 
 PanelWindow {
@@ -18,24 +20,12 @@ PanelWindow {
     implicitHeight: 36
     color: "transparent"
 
-    Component {
-        id: audioMenu
-
-        AudioMenu {}
-    }
-
-    Component {
-        id: bluetoothMenu
-
-        BluetoothMenu {}
-    }
-
     Item {
         anchors.fill: parent
         anchors.leftMargin: Theme.spacing.xxl
         anchors.rightMargin: Theme.spacing.xxl
 
-        BarSection {
+        Section {
             anchors.left: parent.left
 
             Workspaces {
@@ -43,13 +33,13 @@ PanelWindow {
             }
         }
 
-        BarSection {
+        Section {
             anchors.horizontalCenter: parent.horizontalCenter
 
             Clock {}
         }
 
-        BarSection {
+        Section {
             anchors.right: parent.right
 
             Audio {
@@ -64,7 +54,34 @@ PanelWindow {
                 onClicked: BarState.popup.toggle(bluetooth, bluetoothMenu)
             }
 
-            Network {}
+            Network {
+                id: network
+
+                onClicked: BarState.popup.toggle(network, networkMenu)
+            }
         }
+    }
+
+    component Section: RowLayout {
+        anchors.verticalCenter: parent.verticalCenter
+        spacing: Theme.spacing.sm
+    }
+
+    Component {
+        id: audioMenu
+
+        AudioMenu {}
+    }
+
+    Component {
+        id: bluetoothMenu
+
+        BluetoothMenu {}
+    }
+
+    Component {
+        id: networkMenu
+
+        NetworkMenu {}
     }
 }

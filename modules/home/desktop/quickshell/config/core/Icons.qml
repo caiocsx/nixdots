@@ -11,7 +11,6 @@ Singleton {
     readonly property string notificationInhibitedNone: "󰪑"
 
     readonly property list<string> volumeLevels: ["", "", ""]
-    readonly property string volumeAlt: "󰕾"
     readonly property string volumeZero: ""
     readonly property string volumeMuted: ""
     readonly property string speaker: "󰓃"
@@ -35,7 +34,21 @@ Singleton {
     readonly property string batteryCritical: "󰂃"
 
     readonly property string trash: ""
-    readonly property string refresh: ""
+    readonly property string lock: "󰌾"
+    readonly property string eye: "󰈈"
+    readonly property string eyeOff: "󰈉"
+    readonly property string check: ""
+    readonly property string close: ""
+
+    function wifiIcon(strength: real): string {
+        return wifiLevels[Math.round(strength * (wifiLevels.length - 1))];
+    }
+
+    function networkIcon(wired: bool, enabled: bool, strength: real): string {
+        if (wired)
+            return ethernet;
+        return enabled ? wifiIcon(strength) : wifiOff;
+    }
 
     function bluetoothIcon(available: bool, enabled: bool, connected: bool): string {
         if (!available)

@@ -3,25 +3,10 @@ import qs.services as Services
 import qs.components
 
 IconButton {
-    enabled: Services.Network.wifiAvailable
-    acceptedButtons: Qt.RightButton
+    acceptedButtons: Qt.LeftButton | Qt.RightButton
     iconSize: Theme.font.lg - 1
 
-    icon: {
-        if (Services.Network.ethernetConnected)
-            return Icons.ethernet;
-
-        if (!Services.Network.wifiEnabled)
-            return Icons.wifiOff;
-
-        if (!Services.Network.wifiConnected)
-            return Icons.wifiLevels[0];
-
-        const levels = Icons.wifiLevels;
-        const index = Math.round(Services.Network.strength * (levels.length - 1));
-
-        return levels[index];
-    }
+    icon: Icons.networkIcon(Services.Network.ethernetConnected, Services.Network.wifiEnabled, Services.Network.strength)
 
     iconColor: Services.Network.connected ? Theme.foreground : Theme.muted
 
