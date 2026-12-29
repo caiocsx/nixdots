@@ -1,4 +1,5 @@
 import Quickshell.Services.SystemTray
+import QtQuick
 import qs.core
 import qs.components
 
