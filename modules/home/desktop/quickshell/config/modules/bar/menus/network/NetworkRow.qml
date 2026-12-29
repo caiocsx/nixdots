@@ -58,8 +58,7 @@ Rectangle {
         if (!available || !supported || (secure && !password.text))
             return;
         Services.Network.join(network, password.text);
-        password.text = "";
-        password.revealed = false;
+        password.clear();
     }
 
     ColumnLayout {
@@ -174,6 +173,8 @@ Rectangle {
                 id: password
 
                 Layout.fillWidth: true
+                accessibleName: "Wi-Fi password"
+                allowReveal: true
                 visible: root.secure && root.supported
                 enabled: root.available
 

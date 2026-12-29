@@ -1,13 +1,16 @@
 import QtQuick
 import QtQuick.Layouts
 import qs.core
-import qs.components
 
 Rectangle {
     id: root
 
+    required property string accessibleName
+
+    property string placeholder: "Password"
+    property bool allowReveal: false
+    property bool responseVisible: false
     property alias text: input.text
-    property bool revealed: false
 
     signal accepted
 
@@ -16,10 +19,13 @@ Rectangle {
     border.color: input.activeFocus ? Theme.accent : Theme.border
 
     onVisibleChanged: {
-        if (!visible) {
-            input.clear();
-            revealed = false;
-        }
+        if (!visible)
+            clear();
+    }
+
+    function clear(): void {
+        input.clear();
+        reveal.checked = false;
     }
 
     function focusInput(): void {
@@ -37,24 +43,27 @@ Rectangle {
 
             Layout.fillWidth: true
             Layout.fillHeight: true
+            activeFocusOnTab: true
             verticalAlignment: TextInput.AlignVCenter
             font.family: Theme.font.family
             font.pixelSize: Theme.font.sm
+            font.letterSpacing: echoMode === TextInput.Password ? 4 : 0
             color: Theme.foreground
             selectionColor: Theme.selected
             selectedTextColor: Theme.foreground
-            echoMode: root.revealed ? TextInput.Normal : TextInput.Password
+            echoMode: root.responseVisible || reveal.checked ? TextInput.Normal : TextInput.Password
+            passwordMaskDelay: 0
             inputMethodHints: Qt.ImhSensitiveData | Qt.ImhNoPredictiveText
             selectByMouse: true
             clip: true
-            Accessible.name: "Wi-Fi password"
+            Accessible.name: root.accessibleName
 
             onAccepted: root.accepted()
 
             StyledText {
                 anchors.verticalCenter: parent.verticalCenter
                 visible: !input.length
-                text: "Password"
+                text: root.placeholder
                 font.pixelSize: Theme.font.sm
                 color: Theme.muted
             }
@@ -63,10 +72,10 @@ Rectangle {
         ActionButton {
             id: reveal
 
-            glyph: root.revealed ? Icons.eyeOff : Icons.eye
-            Accessible.name: root.revealed ? "Hide password" : "Show password"
-
-            onClicked: root.revealed = !root.revealed
+            visible: root.allowReveal && !root.responseVisible
+            checkable: true
+            glyph: checked ? Icons.eyeOff : Icons.eye
+            Accessible.name: checked ? "Hide password" : "Show password"
         }
     }
 }
