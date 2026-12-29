@@ -4,6 +4,7 @@ import qs.modules.dialogs
 
 ShellRoot {
     BluetoothPairing {}
+    Polkit {}
 
     Variants {
         model: Quickshell.screens

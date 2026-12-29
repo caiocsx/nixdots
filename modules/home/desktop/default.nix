@@ -10,7 +10,6 @@
     ./hyprlock.nix
     ./hyprsunset.nix
     ./packages.nix
-    ./polkit.nix
     ./vicinae.nix
   ];
 }
